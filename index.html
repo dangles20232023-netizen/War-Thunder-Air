@@ -484,7 +484,7 @@ function updateAI(dt){
      let side=(e.slot%2?1:-1),back=wingmanOrder==='cover'?1250:900+(e.slot*180),up=160+(e.slot%3)*180;
      let station=player.position.clone().add(new THREE.Vector3(side*650,up,back).applyAxisAngle(new THREE.Vector3(0,1,0),THREE.MathUtils.degToRad(heading)));
      let enemy=nearestEnemyFrom(e.mesh.position);
-     if(wingmanOrder==='return'){const base=airportCenters.slice().sort((a,b)=>Math.hypot(e.mesh.position.x-a[0],e.mesh.position.z-a[1])-Math.hypot(e.mesh.position.x-b[0],e.mesh.position.z-b[1]))[0];desired.copy(new THREE.Vector3(base[0],500,base[1]).sub(e.mesh.position))}else if(wingmanOrder==='engage'&&enemy){desired.copy(enemy.mesh.position).sub(e.mesh.position)}else desired.copy(station).sub(e.mesh.position);
+     if(wingmanOrder==='return'){const base=airportCenters.slice().sort((a,b)=>Math.hypot(e.mesh.position.x-a[0],e.mesh.position.z-a[1])-Math.hypot(e.mesh.position.x-b[0],e.mesh.position.z-b[1]))[0];if(Math.hypot(e.mesh.position.x-base[0],e.mesh.position.z-base[1])<450&&e.mesh.position.y<180){e.health=0;scene.remove(e.mesh);recordFlightEvent('Wingman returned to base');continue}desired.copy(new THREE.Vector3(base[0],80,base[1]).sub(e.mesh.position))}else if(wingmanOrder==='engage'&&enemy){desired.copy(enemy.mesh.position).sub(e.mesh.position)}else desired.copy(station).sub(e.mesh.position);
      if(wingmanOrder!=='return'&&enemy&&enemy.mesh.position.distanceTo(e.mesh.position)<2100&&e.fire<=0){e.fire=2.2+(1-e.skill)*2.5;enemy.health=Math.max(0,enemy.health-(2.2+e.skill*2.8));if(enemy.health<=0)notice('FRIENDLY FLIGHT COMPLETED AN INTERCEPT')}
    }else{
      let orbitCenter=player.position.clone().add(new THREE.Vector3(Math.sin(e.orbit)*2300,250+Math.sin(matchTime*.18+e.phase)*250,Math.cos(e.orbit)*2300));
