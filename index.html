@@ -78,7 +78,7 @@ button,select{font:inherit}button{cursor:pointer;color:#f3f4f4;background:linear
   <button id="replayPlay">PAUSE</button>
   <label for="replaySeek" style="font-size:11px">TIMELINE</label>
   <input id="replaySeek" type="range" min="0" max="1" value="0" style="flex:1;min-width:150px">
-  <select id="replaySpeed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <select id="replaySpeed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><select id="replayCamera"><option value="chase">CHASE</option><option value="orbit">ORBIT</option><option value="cockpit">COCKPIT</option><option value="overhead">OVERHEAD</option></select>
   <span id="replayReadout" style="font-size:11px;color:#d7e0e4">SAMPLE 1 / 1</span>
   <button id="replayExit">EXIT REPLAY</button>
  </div>
@@ -396,7 +396,7 @@ function launchSortie(){
   if(!mission.toLowerCase().includes('free flight')){const m=mission.toLowerCase();if(m.includes('formation flight')){for(let i=0;i<4;i++)spawnAI(true,i)}else if(/precision landing|carrier landing|emergency landing|airfield circuit/.test(m)){}else{for(let i=0;i<5;i++)spawnAI(false,i);for(let i=0;i<4;i++)spawnAI(true,i)}}
   $('sortie').style.display='none';$('hangar').style.display='none';$('battle').style.display='block';$('pause').style.display='none';
   $('hudmode').textContent=mode.toUpperCase();$('objective').textContent='OBJECTIVE: '+mission.toUpperCase();$('teamstatus').textContent=mission.toLowerCase().includes('free flight')?'FREE FLIGHT  |  NO AI AIRCRAFT':mission.toLowerCase().includes('formation flight')?'FORMATION FLIGHT  |  4 WINGMEN':/precision landing|carrier landing|emergency landing|airfield circuit/.test(mission.toLowerCase())?'LANDING QUALIFICATION  |  NO HOSTILES':'ALLIES 4  |  HOSTILES 5';
-  active=true;gameStats.battles++;saveGameStats();updateHUD();notice('MISSION START — GOOD HUNT');
+  active=true;startEngineAudio();gameStats.battles++;saveGameStats();updateHUD();notice('MISSION START — GOOD HUNT');
  }catch(err){active=false;paused=false;$('battle').style.display='none';$('sortie').style.display='flex';notice('SPAWN FAILED: '+(err&&err.message?err.message:'Unknown error'));console.error('Sortie spawn error:',err)}
 }
 function spawnAI(friend,i){let p=buildAircraft(friend?0x477fa0:0x9b5147);scene.add(p);let side=(i%3-1),row=Math.floor(i/3);let base=player.position.clone();p.position.set(base.x+side*(friend?850:1500)+(Math.random()-.5)*260,Math.max(500,base.y+(i%2?420:-350)+(Math.random()-.5)*180),base.z+(friend?1250:-2800)-row*900+(Math.random()-.5)*300);let o={mesh:p,friend,health:100,angle:Math.random()*6.28,phase:Math.random()*6.28,speed:220+Math.random()*90,fire:Math.random()*2,slot:i,orbit:Math.random()*6.28,skill:.65+Math.random()*.35,behavior:friend?(i%2?'cover':'escort'):['patrol','intercept','defensive'][i%3],disengaging:false};(friend?allies:enemies).push(o)}
@@ -408,14 +408,14 @@ function syncAircraftEquipmentUI(){
  if(ww2)sel.value='none';
  $('loadoutsummary').textContent=ww2?'WWII aircraft · no modern guided ordnance · '+$('fuelload').value+'% fuel':$('gunbelt').selectedOptions[0].text+' · '+$('ordnance').selectedOptions[0].text+' · '+$('fuelload').value+'% fuel';
 }
-$('spawnchoices').addEventListener('click',e=>{let b=e.target.closest('[data-spawn]');if(!b)return;selectedSpawn=b.dataset.spawn;$('spawnchoices').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));});$('spawnchoices').querySelector('[data-spawn="High-altitude intercept"]').classList.add('selected');function updateLoadoutSummary(){syncAircraftEquipmentUI()}['gunbelt','ordnance','fuelload'].forEach(id=>$(id).onchange=updateLoadoutSummary);$('spawnNow').onclick=launchSortie;$('cancelSortie').onclick=()=>$('sortie').style.display='none';$('resume').onclick=()=>{paused=false;$('pause').style.display='none'};$('camera').onclick=cycleCamera;$('return').onclick=()=>{if(active)saveFlightLog();active=false;paused=false;$('battle').style.display='none';$('hangar').style.display='flex';tab='hangar';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='hangar'));renderHangar()};
+$('spawnchoices').addEventListener('click',e=>{let b=e.target.closest('[data-spawn]');if(!b)return;selectedSpawn=b.dataset.spawn;$('spawnchoices').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));});$('spawnchoices').querySelector('[data-spawn="High-altitude intercept"]').classList.add('selected');function updateLoadoutSummary(){syncAircraftEquipmentUI()}['gunbelt','ordnance','fuelload'].forEach(id=>$(id).onchange=updateLoadoutSummary);$('spawnNow').onclick=launchSortie;$('cancelSortie').onclick=()=>$('sortie').style.display='none';$('resume').onclick=()=>{paused=false;$('pause').style.display='none'};$('camera').onclick=cycleCamera;$('return').onclick=()=>{if(active)saveFlightLog();active=false;paused=false;if(engineGain&&gameAudio)engineGain.gain.setTargetAtTime(0,gameAudio.currentTime,.08);$('battle').style.display='none';$('hangar').style.display='flex';tab='hangar';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='hangar'));renderHangar()};
 function cycleCamera(){if(mode==='Simulator Battles'){cameraMode='cockpit';notice('SIMULATOR: COCKPIT VIEW ONLY')}else{cameraMode=cameraMode==='chase'?'cockpit':cameraMode==='cockpit'?'orbit':'chase';notice('CAMERA: '+cameraMode.toUpperCase())}}
 function toggleGear(){gear=!gear;notice('LANDING GEAR '+(gear?'EXTENDED':'RETRACTED'))}function toggleFlaps(){flaps=flaps?0:1;notice('FLAPS '+(flaps?'EXTENDED':'RETRACTED'))}
 function useFlares(){if(flares>0){flares=Math.max(0,flares-2);notice('COUNTERMEASURES RELEASED')}else notice('NO COUNTERMEASURES LEFT')}
 function shoot(){if(ammo<=0)return;let now=performance.now();if(now-lastShot<100)return;lastShot=now;ammo--;let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Mesh(new THREE.SphereGeometry(3,6,6),new THREE.MeshBasicMaterial({color:0xffd58b}));mesh.position.copy(player.position).add(dir.clone().multiplyScalar(95));scene.add(mesh);bullets.push({mesh,dir,life:2.2,friend:false})}
 function fireMissile(){if(missileCount<=0){notice('NO MISSILES REMAINING');return}let now=performance.now();if(now-lastMissile<1200)return;lastMissile=now;missileCount--;let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Mesh(new THREE.ConeGeometry(5,36,8),new THREE.MeshStandardMaterial({color:0xb7c0c2,metalness:.6}));mesh.position.copy(player.position).add(dir.clone().multiplyScalar(90));mesh.quaternion.copy(player.quaternion);scene.add(mesh);missiles.push({mesh,dir,life:9,target:nearestEnemy()});notice('MISSILE AWAY')}
 function nearestEnemy(){let best=null,d=4000;for(let e of enemies){if(e.health<=0)continue;let x=e.mesh.position.distanceTo(player.position);if(x<d){d=x;best=e}}return best}
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(active&&!paused)update(dt);if(flightReplay&&flightReplay.playing)updateFlightReplay(dt);renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(active&&!paused)update(dt);if(flightReplay&&flightReplay.playing)updateFlightReplay(dt);updateEngineAudio();renderer.render(scene,camera)}
 function update(dt){matchTime+=dt;gameStats.flightSeconds+=dt;gameStats.bestAltitude=Math.max(gameStats.bestAltitude,Math.round(altitude));if(Math.floor(matchTime)%10===0)saveGameStats();fuel=Math.max(0,fuel-dt*(.035+throttle*.045)*(aircraftSystems.fuel<70?1+(70-aircraftSystems.fuel)*.035:1));if(keys.ShiftLeft||keys.ShiftRight)throttle=Math.min(1,throttle+dt*.3);if(keys.ControlLeft||keys.ControlRight)throttle=Math.max(0,throttle-dt*.3);let pIn=(keys.KeyW?1:0)-(keys.KeyS?1:0)+trimPitch,rIn=(keys.KeyA?1:0)-(keys.KeyD?1:0),yIn=(keys.KeyQ?1:0)-(keys.KeyE?1:0);if(autopilot){const hdgError=((holdHeading-heading+540)%360)-180;pIn=THREE.MathUtils.clamp((holdAltitude-altitude)*.0012-pitch*.8,-.38,.38);rIn=THREE.MathUtils.clamp(hdgError*.012-roll*.85,-.42,.42);yIn=0}let responsiveness=(mode==='Simulator Battles'?.65:mode==='Realistic Battles'?.85:1.2)*(wtaSettings?.sensitivity||1)*THREE.MathUtils.clamp(aircraftSystems.controls/100,.22,1);pitch=THREE.MathUtils.damp(pitch,pIn*.75,responsiveness,dt);roll=THREE.MathUtils.damp(roll,rIn*.95,responsiveness,dt);yaw=THREE.MathUtils.damp(yaw,yIn*.45+Math.sin(roll)*.18,responsiveness,dt);player.rotation.order='YXZ';player.rotation.x=pitch;player.rotation.z=-roll;player.rotation.y+=yaw*dt;const cs=player.userData.controlSurfaces;if(cs){if(cs.aileronL)cs.aileronL.rotation.z=roll*.42;if(cs.aileronR)cs.aileronR.rotation.z=-roll*.42;if(cs.elevator)cs.elevator.rotation.x=pitch*.4;if(cs.rudder)cs.rudder.rotation.y=yaw*.4;if(cs.flapL)cs.flapL.rotation.x=flaps&&aircraftSystems.hydraulics>15?-.24:0;if(cs.flapR)cs.flapR.rotation.x=flaps&&aircraftSystems.hydraulics>15?-.24:0;for(const key of ['gearL','gearR','wheelL','wheelR','gearN','wheelN'])if(cs[key])cs[key].visible=!active||gear;if(cs.landingLight)cs.landingLight.intensity=active&&gear?1.5:0;if(cs.beaconLight)cs.beaconLight.intensity=.2+(Math.sin(matchTime*4)>0.72?1.8:0);if(cs.gauges?.length){cs.gauges[0].rotation.z=-THREE.MathUtils.clamp(speed/(planes[selected].speed/3.6),0,1)*2.4;cs.gauges[1].rotation.z=-THREE.MathUtils.clamp(altitude/12000,0,1)*2.4;cs.gauges[2].rotation.z=-THREE.MathUtils.clamp(engineTemp/125,0,1)*2.4;cs.gauges[3].rotation.z=-THREE.MathUtils.clamp(fuel/100,0,1)*2.4}}heading=(heading+yaw*dt*45+360)%360;let ac=planes[selected],max=ac.speed/3.6,drag=1+(gear?.34:0)+(flaps?.12:0),massFactor=1+fuel*.00045,powerFactor=Math.max(.82,1-altitude/42000),desired=max*powerFactor*(.12+throttle*.88)/(drag*massFactor);
  let stallSpeed=(ac.era==='WWII'?105:150)+(Math.max(0,ac.turn-10)*1.4),liftFactor=THREE.MathUtils.clamp(speed/Math.max(stallSpeed,1),.25,1.12);
  speed=THREE.MathUtils.damp(speed,desired,engineCondition<40?.45:1.05,dt);if(aircraftSystems.engine<55)desired*=.72;if(aircraftSystems.airframe<45)desired*=.9;if(aircraftSystems.avionics<15)$('radar').style.opacity='.2';else $('radar').style.opacity='1';
@@ -521,6 +521,23 @@ const campaignStages=[
 function openOpsDetail(html){const d=$('opsdetail');if(d)d.innerHTML=html}
 
 
+
+let gameAudio=null,engineOsc=null,engineGain=null,engineFilter=null;
+function startEngineAudio(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!gameAudio){gameAudio=new AC();engineOsc=gameAudio.createOscillator();engineFilter=gameAudio.createBiquadFilter();engineGain=gameAudio.createGain();engineOsc.type='sawtooth';engineFilter.type='lowpass';engineFilter.frequency.value=420;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(gameAudio.destination);engineGain.gain.value=0;engineOsc.start()}
+  if(gameAudio.state==='suspended')gameAudio.resume();
+ }catch(e){console.warn('Engine audio unavailable',e)}
+}
+function updateEngineAudio(){
+ if(!gameAudio||!engineOsc||!engineGain)return;
+ const volume=(wtaSettings?.volume??70)/100,enabled=active&&!paused&&!flightReplay;
+ const target=enabled?(.008+throttle*.022)*(volume):0;
+ engineGain.gain.setTargetAtTime(target,gameAudio.currentTime,.12);
+ engineOsc.frequency.setTargetAtTime(34+throttle*58+speed*.055,gameAudio.currentTime,.12);
+ if(engineFilter)engineFilter.frequency.setTargetAtTime(220+throttle*600,gameAudio.currentTime,.15);
+}
 function startFlightReplay(entry){
  const route=Array.isArray(entry.route)?entry.route:[];
  if(route.length<2){notice('This sortie does not contain enough recorded flight data.');return}
@@ -540,7 +557,7 @@ function applyFlightReplaySample(cursor){
  const x=mix(0),y=mix(1),z=mix(2),hdgA=a[4]||0,hdgB=b[4]??hdgA,hdgDelta=((hdgB-hdgA+540)%360)-180,hdg=hdgA+hdgDelta*t;
  flightReplayMesh.position.set(x,y,z);flightReplayMesh.rotation.order='YXZ';flightReplayMesh.rotation.set(mix(5),THREE.MathUtils.degToRad(hdg),-mix(6));
  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(flightReplayMesh.quaternion),cam=new THREE.Vector3(0,95,330).applyQuaternion(flightReplayMesh.quaternion).add(flightReplayMesh.position);
- camera.position.lerp(cam,.28);camera.lookAt(flightReplayMesh.position.clone().add(forward.multiplyScalar(420)));
+ const replayMode=$('replayCamera')?.value||'chase';if(replayMode==='cockpit'){const cockpit=new THREE.Vector3(0,9,-22).applyQuaternion(flightReplayMesh.quaternion).add(flightReplayMesh.position);camera.position.lerp(cockpit,.32);camera.lookAt(flightReplayMesh.position.clone().add(forward.multiplyScalar(1000)))}else if(replayMode==='orbit'){const orbit=new THREE.Vector3(Math.sin(cursor*.025)*360,150,Math.cos(cursor*.025)*360).add(flightReplayMesh.position);camera.position.lerp(orbit,.24);camera.lookAt(flightReplayMesh.position)}else if(replayMode==='overhead'){camera.position.lerp(flightReplayMesh.position.clone().add(new THREE.Vector3(0,520,0)),.24);camera.lookAt(flightReplayMesh.position)}else{camera.position.lerp(cam,.28);camera.lookAt(flightReplayMesh.position.clone().add(forward.multiplyScalar(420)))}
  $('replaySeek').value=cursor;$('replayReadout').textContent='SAMPLE '+(i+1)+' / '+route.length+' · '+Math.round(mix(3))+' km/h · '+Math.round(mix(1))+' m';
 }
 function updateFlightReplay(dt){
@@ -557,7 +574,7 @@ function exitFlightReplay(){
 }
 $('replayPlay').onclick=()=>{if(!flightReplay)return;flightReplay.playing=!flightReplay.playing;$('replayPlay').textContent=flightReplay.playing?'PAUSE':'PLAY'};
 $('replaySeek').oninput=()=>{if(!flightReplay)return;flightReplay.cursor=+$('replaySeek').value;applyFlightReplaySample(flightReplay.cursor)};
-$('replaySpeed').onchange=()=>{if(flightReplay)flightReplay.speed=+$('replaySpeed').value};
+$('replaySpeed').onchange=()=>{if(flightReplay)flightReplay.speed=+$('replaySpeed').value};$('replayCamera').onchange=()=>{if(flightReplay)applyFlightReplaySample(flightReplay.cursor)};
 $('replayExit').onclick=exitFlightReplay;
 function renderCareer(){
  const hours=gameStats.flightSeconds/3600,sorties=gameStats.battles||0,landings=gameStats.landings||0;
