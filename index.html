@@ -328,7 +328,7 @@ function update(dt){matchTime+=dt;gameStats.flightSeconds+=dt;gameStats.bestAlti
  speed=THREE.MathUtils.damp(speed,desired,engineCondition<40?.45:1.05,dt);
  let lift=(speed/Math.max(max,1))*.75*liftFactor,climb=pitch*speed*.22+lift*35-12;
  if(speed<stallSpeed){climb-=24;if(matchTime%2<dt)notice('STALL WARNING — LOWER NOSE TO RECOVER')}
- if(throttle>.96&&speed>max*.92)engineCondition=Math.max(0,engineCondition-dt*.035);altitude=Math.max(20,altitude+climb*dt);player.position.y=altitude;let forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);player.position.add(forward.clone().multiplyScalar(speed*dt*.85));if(altitude<100&&pitch<-.2&&speed<110){health=Math.max(0,health-dt*5);notice('LOW SPEED — RECOVER');}if(gear&&speed>280)health=Math.max(0,health-dt*2);if(gear&&altitude<35&&speed<95&&Math.hypot(player.position.x,player.position.z)<900){landingTimer+=dt;if(landingTimer>2){if(!sortieLanded){gameStats.landings++;sortieLanded=true;saveGameStats()}health=100;engineCondition=100;fuel=100;ammo=500;landingTimer=0;notice('LANDING SUCCESSFUL — AIRCRAFT SERVICED')}}else landingTimer=0;gforce=1+Math.abs(roll)*2.5+Math.abs(pitch)*1.2;if(gforce>7&&health>0){health=Math.max(0,health-dt*(gforce-7)*.35);if(matchTime%2<dt)notice('HIGH G LOAD — AIRFRAME STRESS')}let camOffset=cameraMode==='cockpit'?new THREE.Vector3(0,12,-18):cameraMode==='orbit'?new THREE.Vector3(0,300,500):new THREE.Vector3(0,95,330);let desiredCam=camOffset.applyQuaternion(player.quaternion).add(player.position);if(wtaSettings?.shake&&gforce>4){desiredCam.x+=(Math.random()-.5)*gforce*.7;desiredCam.y+=(Math.random()-.5)*gforce*.5}camera.position.lerp(desiredCam,.09);let look=player.position.clone().add(forward.clone().multiplyScalar(cameraMode==='cockpit'?1000:400));camera.lookAt(look);updateAI(dt);updateWeapons(dt);updateMissionObjectives(dt);recordFlightSample(dt);updateHUD();if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').textContent=''}if(fuel<=0){throttle=Math.min(throttle,.3);notice('FUEL EXHAUSTED — RETURN TO BASE')}if(health<=0){notice('AIRCRAFT LOST — RETURNING TO HANGAR');saveFlightLog();setTimeout(()=>{$('return').click()},1700)}}
+ if(throttle>.96&&speed>max*.92)engineCondition=Math.max(0,engineCondition-dt*.035);altitude=Math.max(20,altitude+climb*dt);player.position.y=altitude;let forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);player.position.add(forward.clone().multiplyScalar(speed*dt*.85));if(altitude<100&&pitch<-.2&&speed<110){health=Math.max(0,health-dt*5);notice('LOW SPEED — RECOVER');}if(gear&&speed>280)health=Math.max(0,health-dt*2);if(gear&&altitude<35&&speed<95&&Math.hypot(player.position.x,player.position.z)<900){landingTimer+=dt;if(landingTimer>2){if(!sortieLanded){gameStats.landings++;sortieLanded=true;saveGameStats()}health=100;engineCondition=100;fuel=100;ammo=500;landingTimer=0;notice('LANDING SUCCESSFUL — AIRCRAFT SERVICED')}}else landingTimer=0;gforce=1+Math.abs(roll)*2.5+Math.abs(pitch)*1.2;if(gforce>7&&health>0){health=Math.max(0,health-dt*(gforce-7)*.35);if(matchTime%2<dt)notice('HIGH G LOAD — AIRFRAME STRESS')}let camOffset=cameraMode==='cockpit'?new THREE.Vector3(0,12,-18):cameraMode==='orbit'?new THREE.Vector3(0,300,500):new THREE.Vector3(0,95,330);let desiredCam=camOffset.applyQuaternion(player.quaternion).add(player.position);if(wtaSettings?.shake&&gforce>4){desiredCam.x+=(Math.random()-.5)*gforce*.7;desiredCam.y+=(Math.random()-.5)*gforce*.5}camera.position.lerp(desiredCam,.09);let look=player.position.clone().add(forward.clone().multiplyScalar(cameraMode==='cockpit'?1000:400));camera.lookAt(look);updateAI(dt);updateWeapons(dt);updateMissionObjectives(dt);recordFlightSample(dt);updateWeather(dt);updateHUD();if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').textContent=''}if(fuel<=0){throttle=Math.min(throttle,.3);notice('FUEL EXHAUSTED — RETURN TO BASE')}if(health<=0){notice('AIRCRAFT LOST — RETURNING TO HANGAR');saveFlightLog();setTimeout(()=>{$('return').click()},1700)}}
 function updateAI(dt){
  const all=enemies.concat(allies);
  for(let e of all){if(e.health<=0)continue;
@@ -396,7 +396,7 @@ let wtaSettings=readStore(WTA_STORE.settings,{quality:'High',sensitivity:1,shake
 let wtaCampaign=readStore(WTA_STORE.campaign,{stage:0,completed:[],bestStage:0});
 let wtaCosmetics=readStore(WTA_STORE.cosmetics,{skin:'Service standard',favorites:[]});
 let wtaFlightLog=readStore(WTA_STORE.flightlog,[]);
-let sortieStartedAt=0,weatherMode='Clear',sortieSaved=false,sortieLanded=false,sortieLandingsAtStart=0,missionFailed=false;
+let sortieStartedAt=0,weatherMode='Clear',sortieSaved=false,sortieLanded=false,sortieLandingsAtStart=0,missionFailed=false,weatherParticles=null;
 const campaignStages=[
  {name:'Training Area',mission:'Training Flight',description:'Learn the aircraft controls and complete a safe practice sortie.'},
  {name:'Coastal Patrol',mission:'Air Patrol',description:'Patrol the coastline and maintain a safe flight profile.'},
@@ -441,8 +441,23 @@ function saveFlightLog(){
 function applyWeather(){
  weatherMode=$('weatherchoice')?.value||'Clear';
  if(!scene)return;
+ if(weatherParticles){scene.remove(weatherParticles);weatherParticles.geometry.dispose();weatherParticles.material.dispose();weatherParticles=null}
  const presets={Clear:[0x8caec0,9000],Cloudy:[0x718795,7200],Fog:[0x89969a,2600],Rain:[0x526a79,4300],Snow:[0xaebdc5,5000]};
  const v=presets[weatherMode]||presets.Clear;scene.background=new THREE.Color(v[0]);scene.fog=new THREE.Fog(v[0],Math.max(250,v[1]*.12),v[1]);
+ if(weatherMode==='Rain'||weatherMode==='Snow'){
+  const count=weatherMode==='Rain'?850:520,positions=new Float32Array(count*3);
+  for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*1800;positions[i*3+1]=Math.random()*900;positions[i*3+2]=(Math.random()-.5)*1800}
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const material=new THREE.PointsMaterial({color:weatherMode==='Rain'?0xb8d7e8:0xffffff,size:weatherMode==='Rain'?5:9,transparent:true,opacity:weatherMode==='Rain'?.48:.82,depthWrite:false,sizeAttenuation:true});
+  weatherParticles=new THREE.Points(geometry,material);scene.add(weatherParticles);
+ }
+}
+function updateWeather(dt){
+ if(!weatherParticles||!player)return;
+ weatherParticles.position.set(player.position.x,player.position.y,player.position.z);
+ const p=weatherParticles.geometry.attributes.position.array,rain=weatherMode==='Rain',fall=rain?520:95;
+ for(let i=0;i<p.length;i+=3){p[i+1]-=fall*dt;if(rain)p[i]+=55*dt;if(p[i+1]<-80){p[i+1]=850;p[i]=(Math.random()-.5)*1800;p[i+2]=(Math.random()-.5)*1800}}
+ weatherParticles.geometry.attributes.position.needsUpdate=true;
 }
 
 /* Mission objectives, offline flight recorder, and single-player mission variety. */
