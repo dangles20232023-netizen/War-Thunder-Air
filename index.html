@@ -200,6 +200,24 @@ function researchCategory(p){
 }
 const bomberRankOrders={"USA":["B-18A Bolo","B-25C Mitchell","B-25J Mitchell","B-26B Marauder","B-17E Flying Fortress","B-17G Flying Fortress","B-24D Liberator","B-24J Liberator","A-26B Invader","B-29A Superfortress","B-32 Dominator","B-50 Superfortress","B-36J Peacemaker","B-47E Stratojet","B-52H Stratofortress","B-58A Hustler","B-1B Lancer","B-2A Spirit"],"Germany":["Do 17 Z-2","He 111 H-6","Ju 88 A-4","Ju 88 S-1","Do 217 E-2","He 177 A-5 Greif","Do 217 K-1","Ju 188 A-2","Ar 234 B-2 Blitz"],"USSR":["Il-4","DB-3F (Il-4 early)","Pe-2 series 110","Tu-2S","Yer-2","Tu-4","Tu-16","M-4 Bison","Tu-95MS Bear","Tu-22 Blinder","Tu-22M3 Backfire","Tu-160 Blackjack"],"Great Britain":["Wellington Mk III","Handley Page Hampden","Manchester Mk I","Short Stirling B Mk III","Halifax B.III","Lancaster B.I","Mosquito B Mk IV","Avro Shackleton MR.3","Canberra B.2","Vickers Valiant B.1","Handley Page Victor B.2","Avro Vulcan B.2"],"Japan":["Ki-21-I Sally","G3M2 Nell","G4M1 Betty","Ki-49-II Donryu","Ki-67-I Hiryu","G4M2 Betty","G5N1 Shinzan","P1Y1 Ginga"],"France":["Farman F.222","Amiot 143","LeO 451","Bloch MB.162","SO.4050 Vautour IIB","Mirage IVA"],"Sweden":["Saab B 3C","Saab B 18A","Saab 18B","Saab 32B Lansen (bomber)"],"China":["H-5","H-6A","H-6D","H-6K","H-6N"],"Italy":["SM.81 Pipistrello","BR.20M Cicogna","SM.79 Sparviero","Cant Z.1007bis Alcione","SM.84","P.108B","Piaggio P.108A Artigliere"],"Israel":["B-17 Flying Fortress (Israeli service)","B-24 Liberator (Israeli service)"]};
 for(const p of planes){if(researchCategory(p)==='BOMBERS'){const order=bomberRankOrders[p.nation]||[];const pos=order.indexOf(p.name);p.bomberRank=pos>=0?pos+1:Math.max(1,Math.round((p.level||1)));}}
+function aircraftPerformanceScore(p){
+ const eraOrder={'WWI':0,'WWII':1,'Early jet':2,'Cold War':3,'Modern':4};
+ const category=researchCategory(p);
+ const speed=Math.max(0,Number(p.speed)||0),climb=Math.max(0,Number(p.climb)||0),turn=Math.max(1,Number(p.turn)||30);
+ const limits=category==='BOMBERS'?[1800,120,55]:category==='FIGHTER ATTACK / CAS'?[2200,180,40]:category==='STRIKE'?[3500,300,35]:[3200,350,28];
+ const speedScore=Math.min(1,speed/limits[0]),climbScore=Math.min(1,climb/limits[1]),turnScore=1-Math.min(1,turn/limits[2]);
+ const eraScore=(eraOrder[p.era]||0)/4;
+ if(category==='BOMBERS')return speedScore*.22+climbScore*.13+turnScore*.05+eraScore*.10+(Math.min(1,(p.bomberRank||1)/18))*.50;
+ if(category==='FIGHTER ATTACK / CAS')return speedScore*.34+climbScore*.24+turnScore*.18+eraScore*.24;
+ if(category==='STRIKE')return speedScore*.34+climbScore*.25+turnScore*.10+eraScore*.31;
+ return speedScore*.38+climbScore*.27+turnScore*.20+eraScore*.15;
+}
+const aircraftRankMap=new Map();
+for(const nation of [...new Set(planes.map(p=>p.nation))])for(const category of ['FIGHTERS','BOMBERS','FIGHTER ATTACK / CAS','STRIKE']){
+ const group=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===nation&&researchCategory(x.p)===category);
+ const ordered=group.slice().sort((a,b)=>category==='BOMBERS'?(a.p.bomberRank-b.p.bomberRank||aircraftPerformanceScore(b.p)-aircraftPerformanceScore(a.p)):(aircraftPerformanceScore(b.p)-aircraftPerformanceScore(a.p))||a.p.name.localeCompare(b.p.name));
+ ordered.forEach((x,index)=>aircraftRankMap.set(x.i,{rank:index+1,total:ordered.length,score:aircraftPerformanceScore(x.p)}));
+}
 function renderResearchTreeContents(){
  const categories=['FIGHTERS','BOMBERS','FIGHTER ATTACK / CAS','STRIKE'];
  const nationPlanes=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===researchNation);
@@ -208,7 +226,7 @@ function renderResearchTreeContents(){
   const tiers=[...new Set(items.map(x=>category==='BOMBERS'?x.p.bomberRank:x.p.level))].sort((a,b)=>a-b);
   return '<section class="tree-lane"><header class="tree-lane-head"><b>'+category+'</b><small>'+items.length+' AIRCRAFT · PROGRESSION LINE</small></header>'+tiers.map(tier=>{
    const tierItems=items.filter(x=>(category==='BOMBERS'?x.p.bomberRank:x.p.level)===tier);
-   return '<div class="tree-tier"><div class="tree-rank">TIER '+tier+'</div>'+tierItems.map(({p,i})=>'<div class="tree-node"><div class="aircraft '+(selected===i?'selected':'')+'"><b>'+p.name+'</b><small>'+p.era+' · '+p.role+'</small><small>'+p.speed+' km/h · '+p.turn+' s turn · '+p.climb+' m/s climb</small><small>'+(unlocked.has(i)?'✓ RESEARCHED':(canResearch(i)?'RESEARCH COST '+(p.cost||0)+' RP':(p.variantOf?'LOCKED · RESEARCH '+p.variantOf+' FIRST':'LOCKED · RESEARCH PREVIOUS AIRCRAFT FIRST')))+'</small>'+(unlocked.has(i)?'<button data-select-research="'+i+'">Select aircraft</button>':(canResearch(i)?'<button data-buy="'+i+'">Research aircraft</button>':'') )+'</div></div>').join('')+'</div>';
+   return '<div class="tree-tier"><div class="tree-rank">TIER '+tier+'</div>'+tierItems.map(({p,i})=>{const rank=aircraftRankMap.get(i)||{rank:1,total:1};const rankLabel=rank.rank===1?'TOP OF LINE':rank.rank<=Math.ceil(rank.total*.25)?'HIGH RANK':rank.rank<=Math.ceil(rank.total*.6)?'MID RANK':'LOWER RANK';return '<div class="tree-node"><div class="aircraft '+(selected===i?'selected':'')+'"><b>'+p.name+'</b><small>'+p.era+' · '+p.role+'</small><small>LINE RANK #'+rank.rank+' / '+rank.total+' · '+rankLabel+'</small><small>'+p.speed+' km/h · '+p.turn+' s turn · '+p.climb+' m/s climb</small><small>'+(unlocked.has(i)?'✓ RESEARCHED':(canResearch(i)?'RESEARCH COST '+(p.cost||0)+' RP':(p.variantOf?'LOCKED · RESEARCH '+p.variantOf+' FIRST':'LOCKED · RESEARCH PREVIOUS AIRCRAFT FIRST')))+'</small>'+(unlocked.has(i)?'<button data-select-research="'+i+'">Select aircraft</button>':(canResearch(i)?'<button data-buy="'+i+'">Research aircraft</button>':'') )+'</div></div>';}).join('')+'</div>';
   }).join('')+(items.length?'':'<div class="muted" style="padding:14px 4px">No aircraft in this line for this nation yet.</div>')+'</section>';
  }).join('');
 }
