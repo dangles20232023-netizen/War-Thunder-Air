@@ -276,7 +276,8 @@ function loadGameStats(){try{return JSON.parse(localStorage.getItem('wta_stats')
 let gameStats=loadGameStats(),engineCondition=100,landingTimer=0;
 function saveGameStats(){try{localStorage.setItem('wta_stats',JSON.stringify(gameStats))}catch(e){}}
 function notice(t){$('notice').textContent=t;noticeTimer=2.5}
-function startBattle(){if(!unlocked.has(selected)){notice('Select an unlocked aircraft.');return}mode=$('mode').value;mission=$('mission').value;$('sortie').style.display='flex';return}
+function startBattle(){if(!unlocked.has(selected)){notice('Select an unlocked aircraft.');return}mode=$('mode').value;mission=$('mission').value;
+  sortieSaved=false;sortieLanded=false;sortieLandingsAtStart=gameStats.landings;missionFailed=false;sortieStartedAt=Date.now();applyWeather();$('sortie').style.display='flex';return}
 function launchSortie(){
  try{
   if(!player||!scene)throw new Error('Flight scene is not ready. Reload and try again.');
@@ -327,7 +328,7 @@ function update(dt){matchTime+=dt;gameStats.flightSeconds+=dt;gameStats.bestAlti
  speed=THREE.MathUtils.damp(speed,desired,engineCondition<40?.45:1.05,dt);
  let lift=(speed/Math.max(max,1))*.75*liftFactor,climb=pitch*speed*.22+lift*35-12;
  if(speed<stallSpeed){climb-=24;if(matchTime%2<dt)notice('STALL WARNING — LOWER NOSE TO RECOVER')}
- if(throttle>.96&&speed>max*.92)engineCondition=Math.max(0,engineCondition-dt*.035);altitude=Math.max(20,altitude+climb*dt);player.position.y=altitude;let forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);player.position.add(forward.clone().multiplyScalar(speed*dt*.85));if(altitude<100&&pitch<-.2&&speed<110){health=Math.max(0,health-dt*5);notice('LOW SPEED — RECOVER');}if(gear&&speed>280)health=Math.max(0,health-dt*2);if(gear&&altitude<35&&speed<95&&Math.hypot(player.position.x,player.position.z)<900){landingTimer+=dt;if(landingTimer>2){gameStats.landings++;saveGameStats();health=100;engineCondition=100;fuel=100;ammo=500;landingTimer=0;notice('LANDING SUCCESSFUL — AIRCRAFT SERVICED')}}else landingTimer=0;gforce=1+Math.abs(roll)*2.5+Math.abs(pitch)*1.2;if(gforce>7&&health>0){health=Math.max(0,health-dt*(gforce-7)*.35);if(matchTime%2<dt)notice('HIGH G LOAD — AIRFRAME STRESS')}let camOffset=cameraMode==='cockpit'?new THREE.Vector3(0,12,-18):cameraMode==='orbit'?new THREE.Vector3(0,300,500):new THREE.Vector3(0,95,330);let desiredCam=camOffset.applyQuaternion(player.quaternion).add(player.position);if(wtaSettings?.shake&&gforce>4){desiredCam.x+=(Math.random()-.5)*gforce*.7;desiredCam.y+=(Math.random()-.5)*gforce*.5}camera.position.lerp(desiredCam,.09);let look=player.position.clone().add(forward.clone().multiplyScalar(cameraMode==='cockpit'?1000:400));camera.lookAt(look);updateAI(dt);updateWeapons(dt);updateMissionObjectives(dt);recordFlightSample(dt);updateHUD();if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').textContent=''}if(fuel<=0){throttle=Math.min(throttle,.3);notice('FUEL EXHAUSTED — RETURN TO BASE')}if(health<=0){notice('AIRCRAFT LOST — RETURNING TO HANGAR');saveFlightLog();setTimeout(()=>{$('return').click()},1700)}}
+ if(throttle>.96&&speed>max*.92)engineCondition=Math.max(0,engineCondition-dt*.035);altitude=Math.max(20,altitude+climb*dt);player.position.y=altitude;let forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);player.position.add(forward.clone().multiplyScalar(speed*dt*.85));if(altitude<100&&pitch<-.2&&speed<110){health=Math.max(0,health-dt*5);notice('LOW SPEED — RECOVER');}if(gear&&speed>280)health=Math.max(0,health-dt*2);if(gear&&altitude<35&&speed<95&&Math.hypot(player.position.x,player.position.z)<900){landingTimer+=dt;if(landingTimer>2){if(!sortieLanded){gameStats.landings++;sortieLanded=true;saveGameStats()}health=100;engineCondition=100;fuel=100;ammo=500;landingTimer=0;notice('LANDING SUCCESSFUL — AIRCRAFT SERVICED')}}else landingTimer=0;gforce=1+Math.abs(roll)*2.5+Math.abs(pitch)*1.2;if(gforce>7&&health>0){health=Math.max(0,health-dt*(gforce-7)*.35);if(matchTime%2<dt)notice('HIGH G LOAD — AIRFRAME STRESS')}let camOffset=cameraMode==='cockpit'?new THREE.Vector3(0,12,-18):cameraMode==='orbit'?new THREE.Vector3(0,300,500):new THREE.Vector3(0,95,330);let desiredCam=camOffset.applyQuaternion(player.quaternion).add(player.position);if(wtaSettings?.shake&&gforce>4){desiredCam.x+=(Math.random()-.5)*gforce*.7;desiredCam.y+=(Math.random()-.5)*gforce*.5}camera.position.lerp(desiredCam,.09);let look=player.position.clone().add(forward.clone().multiplyScalar(cameraMode==='cockpit'?1000:400));camera.lookAt(look);updateAI(dt);updateWeapons(dt);updateMissionObjectives(dt);recordFlightSample(dt);updateHUD();if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)$('notice').textContent=''}if(fuel<=0){throttle=Math.min(throttle,.3);notice('FUEL EXHAUSTED — RETURN TO BASE')}if(health<=0){notice('AIRCRAFT LOST — RETURNING TO HANGAR');saveFlightLog();setTimeout(()=>{$('return').click()},1700)}}
 function updateAI(dt){
  const all=enemies.concat(allies);
  for(let e of all){if(e.health<=0)continue;
@@ -395,7 +396,7 @@ let wtaSettings=readStore(WTA_STORE.settings,{quality:'High',sensitivity:1,shake
 let wtaCampaign=readStore(WTA_STORE.campaign,{stage:0,completed:[],bestStage:0});
 let wtaCosmetics=readStore(WTA_STORE.cosmetics,{skin:'Service standard',favorites:[]});
 let wtaFlightLog=readStore(WTA_STORE.flightlog,[]);
-let sortieStartedAt=0,weatherMode='Clear';
+let sortieStartedAt=0,weatherMode='Clear',sortieSaved=false,sortieLanded=false,sortieLandingsAtStart=0,missionFailed=false;
 const campaignStages=[
  {name:'Training Area',mission:'Training Flight',description:'Learn the aircraft controls and complete a safe practice sortie.'},
  {name:'Coastal Patrol',mission:'Air Patrol',description:'Patrol the coastline and maintain a safe flight profile.'},
@@ -433,7 +434,8 @@ function renderManual(){
  return '<h3>Flight manual</h3><div class="stat"><span>W / S</span><span>Pitch</span></div><div class="stat"><span>A / D</span><span>Roll</span></div><div class="stat"><span>Q / E</span><span>Yaw</span></div><div class="stat"><span>Shift / Ctrl</span><span>Throttle</span></div><div class="stat"><span>Space</span><span>Fire guns</span></div><div class="stat"><span>R</span><span>Secondary weapon, if fitted</span></div><div class="stat"><span>F</span><span>Countermeasures, if fitted</span></div><div class="stat"><span>G</span><span>Landing gear</span></div><div class="stat"><span>B / V</span><span>Flaps</span></div><div class="stat"><span>C</span><span>Camera</span></div><div class="stat"><span>Esc</span><span>Pause</span></div><p class="note">Start with Flight School and practice smooth, small control inputs. Aircraft handling varies by aircraft and battle mode.</p>';
 }
 function saveFlightLog(){
- const entry={date:new Date().toLocaleString(),aircraft:planes[selected]?.name||'Unknown',mode,mission,weather:weatherMode,seconds:Math.round(matchTime),score,landed:gameStats.landings>0,altitude:Math.round(altitude),route:flightRoute.slice()};
+ if(sortieSaved)return;sortieSaved=true;
+ const entry={date:new Date().toLocaleString(),aircraft:planes[selected]?.name||'Unknown',mode,mission,weather:weatherMode,seconds:Math.round(matchTime),score,landed:sortieLanded,altitude:Math.round(altitude),route:flightRoute.slice(),result:missionFailed?'Failed':missionComplete?'Completed':'Abandoned'};
  wtaFlightLog.unshift(entry);wtaFlightLog=wtaFlightLog.slice(0,30);writeStore(WTA_STORE.flightlog,wtaFlightLog);
 }
 function applyWeather(){
@@ -488,15 +490,18 @@ function updateMissionObjectives(dt){
   const surviving=allies.filter(x=>x.health>0).length;
   updateMissionHUD();
   if(missionClock>=120&&surviving>0)finishSinglePlayerMission('ESCORT OPERATION COMPLETE');
-  if(surviving===0)updateMissionHUD();
+  if(surviving===0){updateMissionHUD();failSinglePlayerMission('ESCORT FAILED — NO FRIENDLY AIRCRAFT REMAIN');}
  }else{
   updateMissionHUD();
   if(enemies.length&&enemies.every(x=>x.health<=0))finishSinglePlayerMission('AIRSPACE SECURED');
  }
 }
 function finishSinglePlayerMission(message){
- if(missionComplete)return;missionComplete=true;notice(message);completeCampaignStage();saveFlightLog();
+ if(missionComplete||missionFailed)return;missionComplete=true;notice(message);completeCampaignStage();saveFlightLog();
  credits+=800;researchPoints+=500;$('credits').textContent=credits.toLocaleString();$('rp').textContent=researchPoints.toLocaleString();score++;
+}
+function failSinglePlayerMission(message){
+ if(missionComplete||missionFailed)return;missionFailed=true;notice(message);saveFlightLog();
 }
 function recordFlightSample(dt){
  routeSampleClock+=dt;if(routeSampleClock<2)return;routeSampleClock=0;
@@ -520,11 +525,11 @@ function drawRoutePreviews(root=document){
 }
 
 function completeCampaignStage(){
- if(missionComplete&&wtaCampaign.stage<campaignStages.length){
-  const name=campaignStages[wtaCampaign.stage].name;
-  if(!wtaCampaign.completed.includes(name))wtaCampaign.completed.push(name);
-  wtaCampaign.stage++;wtaCampaign.bestStage=Math.max(wtaCampaign.bestStage,wtaCampaign.stage);writeStore(WTA_STORE.campaign,wtaCampaign);
- }
+ if(!missionComplete||wtaCampaign.stage>=campaignStages.length)return;
+ const current=campaignStages[wtaCampaign.stage];
+ if(current.mission!==mission)return;
+ if(!wtaCampaign.completed.includes(current.name))wtaCampaign.completed.push(current.name);
+ wtaCampaign.stage++;wtaCampaign.bestStage=Math.max(wtaCampaign.bestStage,wtaCampaign.stage);writeStore(WTA_STORE.campaign,wtaCampaign);
 }
 
 init();
