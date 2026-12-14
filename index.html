@@ -154,7 +154,7 @@ for(const v of aircraftVariants){const [name,nation,variantOf,speed,turn,climb,g
 let researchNation='USA',researchPoints=0,selected=0,selectedSpawn='High-altitude intercept',tab='hangar',credits=12500,unlocked=new Set(planes.map((p,i)=>p.level===1&&planes.findIndex(q=>q.nation===p.nation&&q.level===1)===i?i:-1).filter(i=>i>=0)),renderer,scene,camera,clock,player,world=[],enemies=[],allies=[],bullets=[],missiles=[],effects=[],keys={},active=false,paused=false,mode='Arcade Battles',cameraMode='chase',throttle=.65,gear=false,flaps=0,fuel=100,ammo=500,missileCount=2,flares=12,health=100,heading=0,altitude=1200,speed=280,roll=0,pitch=0,yaw=0,gforce=1,mission='Air Superiority',score=0,matchTime=0,target=null,lastShot=0,lastMissile=0,noticeTimer=0;
 
 let windVector=new THREE.Vector3(),windSpeed=0,turbulence=0,engineTemp=70,autopilot=false,holdHeading=0,holdAltitude=1200,cloudLayers=[];
-const airportCenters=[[0,0],[-9500,1000],[9500,-1000]];const carrierCenters=[[0,-12500]];
+const airportCenters=[[0,0],[-9500,1000],[9500,-1000]];const carrierCenters=[[0,-12500]];let worldGround=null,worldWater=null,activeMap='Alpine Valley';
 let flightReplay=null,flightReplayMesh=null;
 let timeOfDay='Day',starField=null,radarMode='search';
 function canResearch(i){const p=planes[i];if(p.variantOf){const base=planes.findIndex(q=>q.name===p.variantOf);return base>=0&&unlocked.has(base)}const prev=planes.findIndex(q=>q.nation===p.nation&&q.level===p.level-1);return p.level===1||(prev>=0&&unlocked.has(prev))}
@@ -191,7 +191,7 @@ function surfaceTexture(kind){
  surfaceTextureCache.set(kind,t);return t;
 }
 
-function makeWorld(){let ground=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000,120,120),new THREE.MeshStandardMaterial({color:0x9caf83,map:surfaceTexture('ground'),bumpMap:surfaceTexture('ground'),bumpScale:9,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-40;ground.receiveShadow=true;scene.add(ground);let water=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('water'),roughness:.28,metalness:.22}));water.rotation.x=-Math.PI/2;water.position.y=-44;scene.add(water);for(let i=0;i<260;i++){let x=(Math.random()-.5)*30000,z=(Math.random()-.5)*11000,h=80+Math.random()*500;let geo=new THREE.ConeGeometry(250+Math.random()*250,h,5);let m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.27+Math.random()*.08,.3,.19+Math.random()*.12),map:surfaceTexture('ground'),roughness:1}));m.position.set(x,h/2-45,z);m.rotation.y=Math.random()*6;scene.add(m);world.push(m)}for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(80+Math.random()*160,30+Math.random()*100,80+Math.random()*140),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('concrete'),bumpMap:surfaceTexture('concrete'),bumpScale:2.5,roughness:.92}));b.position.set((Math.random()-.5)*9000,-15,(Math.random()-.5)*3200);scene.add(b)}}
+function makeWorld(){let ground=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000,120,120),new THREE.MeshStandardMaterial({color:0x9caf83,map:surfaceTexture('ground'),bumpMap:surfaceTexture('ground'),bumpScale:9,roughness:1}));worldGround=ground;ground.rotation.x=-Math.PI/2;ground.position.y=-40;ground.receiveShadow=true;scene.add(ground);let water=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('water'),roughness:.28,metalness:.22}));worldWater=water;water.rotation.x=-Math.PI/2;water.position.y=-44;scene.add(water);for(let i=0;i<260;i++){let x=(Math.random()-.5)*30000,z=(Math.random()-.5)*11000,h=80+Math.random()*500;let geo=new THREE.ConeGeometry(250+Math.random()*250,h,5);let m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.27+Math.random()*.08,.3,.19+Math.random()*.12),map:surfaceTexture('ground'),roughness:1}));m.position.set(x,h/2-45,z);m.rotation.y=Math.random()*6;scene.add(m);world.push(m)}for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(80+Math.random()*160,30+Math.random()*100,80+Math.random()*140),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('concrete'),bumpMap:surfaceTexture('concrete'),bumpScale:2.5,roughness:.92}));b.position.set((Math.random()-.5)*9000,-15,(Math.random()-.5)*3200);scene.add(b)}}
 function buildAirfields(){
  const concrete=new THREE.MeshStandardMaterial({color:0x858987,map:surfaceTexture('concrete'),roughness:.94});
  const marking=new THREE.MeshStandardMaterial({color:0xe5e4d8,roughness:.8});
@@ -370,7 +370,7 @@ function applyAircraftDamage(amount){health=Math.max(0,health-amount);const keys
 function saveGameStats(){try{localStorage.setItem('wta_stats',JSON.stringify(gameStats))}catch(e){}}
 function notice(t){$('notice').textContent=t;noticeTimer=2.5}
 function startBattle(){if(!unlocked.has(selected)){notice('Select an unlocked aircraft.');return}mode=$('mode').value;mission=$('mission').value;
-  sortieSaved=false;sortieLanded=false;sortieLandingsAtStart=gameStats.landings;missionFailed=false;sortieStartedAt=Date.now();applyWeather();applyTimeOfDay();$('sortie').style.display='flex';return}
+  sortieSaved=false;sortieLanded=false;sortieLandingsAtStart=gameStats.landings;missionFailed=false;sortieStartedAt=Date.now();applyWeather();applyTimeOfDay();applyMapEnvironment();$('sortie').style.display='flex';return}
 function launchSortie(){
  try{
   if(!player||!scene)throw new Error('Flight scene is not ready. Reload and try again.');
@@ -395,7 +395,7 @@ function launchSortie(){
   beginSinglePlayerMission();flightRoute=[];routeSampleClock=0;
   if(!mission.toLowerCase().includes('free flight')){const m=mission.toLowerCase();if(m.includes('formation flight')){for(let i=0;i<4;i++)spawnAI(true,i)}else if(/precision landing|carrier landing|emergency landing|airfield circuit/.test(m)){}else{for(let i=0;i<5;i++)spawnAI(false,i);for(let i=0;i<4;i++)spawnAI(true,i)}}
   $('sortie').style.display='none';$('hangar').style.display='none';$('battle').style.display='block';$('pause').style.display='none';
-  $('hudmode').textContent=mode.toUpperCase();$('objective').textContent='OBJECTIVE: '+mission.toUpperCase();$('teamstatus').textContent=mission.toLowerCase().includes('free flight')?'FREE FLIGHT  |  NO AI AIRCRAFT':mission.toLowerCase().includes('formation flight')?'FORMATION FLIGHT  |  4 WINGMEN':/precision landing|carrier landing|emergency landing|airfield circuit/.test(mission.toLowerCase())?'LANDING QUALIFICATION  |  NO HOSTILES':'ALLIES 4  |  HOSTILES 5';
+  $('hudmode').textContent=mode.toUpperCase()+' · '+activeMap.toUpperCase();$('objective').textContent='OBJECTIVE: '+mission.toUpperCase();$('teamstatus').textContent=mission.toLowerCase().includes('free flight')?'FREE FLIGHT  |  NO AI AIRCRAFT':mission.toLowerCase().includes('formation flight')?'FORMATION FLIGHT  |  4 WINGMEN':/precision landing|carrier landing|emergency landing|airfield circuit/.test(mission.toLowerCase())?'LANDING QUALIFICATION  |  NO HOSTILES':'ALLIES 4  |  HOSTILES 5';
   active=true;startEngineAudio();gameStats.battles++;saveGameStats();updateHUD();notice('MISSION START — GOOD HUNT');
  }catch(err){active=false;paused=false;$('battle').style.display='none';$('sortie').style.display='flex';notice('SPAWN FAILED: '+(err&&err.message?err.message:'Unknown error'));console.error('Sortie spawn error:',err)}
 }
@@ -481,7 +481,7 @@ if(op==='systems')d.innerHTML='<h3>Single-player systems</h3><p class="muted">Of
 if(op==='campaignlog')d.innerHTML=renderCampaign();
 if(op==='challenges')d.innerHTML=renderChallenge();
 if(op==='compare'){d.innerHTML=renderCompare();setTimeout(comparePlanes,0)}
-if(op==='replay'){d.innerHTML='<h3>Local flight log</h3><p class="muted">Recent sorties include a recorded 3D flight path and telemetry replay.</p>'+(wtaFlightLog.length?wtaFlightLog.map((x,i)=>'<div class="ops-detail"><b>'+x.aircraft+'</b><div class="stat"><span>'+x.date+'</span><span>'+x.mode+'</span></div><div class="stat"><span>Mission / weather</span><span>'+x.mission+' / '+x.weather+'</span></div><div class="stat"><span>Duration / altitude</span><span>'+Math.floor(x.seconds/60)+'m '+x.seconds%60+'s / '+x.altitude+'m</span></div><button data-flight-replay="'+i+'" '+((x.route||[]).length<2?'disabled':'')+'>OPEN 3D REPLAY</button>'+renderRouteCanvas(x.route||[])+'</div>').join(''):'<p class="muted">No completed sorties logged yet.</p>');drawRoutePreviews(d)}
+if(op==='replay'){d.innerHTML='<h3>Local flight log</h3><p class="muted">Recent sorties include a recorded 3D flight path and telemetry replay.</p>'+(wtaFlightLog.length?wtaFlightLog.map((x,i)=>'<div class="ops-detail"><b>'+x.aircraft+'</b><div class="stat"><span>'+x.date+'</span><span>'+x.mode+'</span></div><div class="stat"><span>Mission / weather</span><span>'+x.mission+' / '+x.weather+' / '+(x.map||'Alpine Valley')+'</span></div><div class="stat"><span>Duration / altitude</span><span>'+Math.floor(x.seconds/60)+'m '+x.seconds%60+'s / '+x.altitude+'m</span></div><button data-flight-replay="'+i+'" '+((x.route||[]).length<2?'disabled':'')+'>OPEN 3D REPLAY</button>'+renderRouteCanvas(x.route||[])+'</div>').join(''):'<p class="muted">No completed sorties logged yet.</p>');drawRoutePreviews(d)}
 if(op==='appearance')d.innerHTML=renderAppearance();
 if(op==='options')d.innerHTML=renderOptions();
 if(op==='manual')d.innerHTML=renderManual();
@@ -624,7 +624,7 @@ function renderManual(){
 }
 function saveFlightLog(){
  if(sortieSaved)return;sortieSaved=true;
- const entry={date:new Date().toLocaleString(),aircraft:planes[selected]?.name||'Unknown',mode,mission,weather:weatherMode,seconds:Math.round(matchTime),score,landed:sortieLanded,altitude:Math.round(altitude),route:flightRoute.slice(),result:missionFailed?'Failed':missionComplete?'Completed':'Abandoned'};
+ const entry={date:new Date().toLocaleString(),aircraft:planes[selected]?.name||'Unknown',mode,mission,weather:weatherMode,map:activeMap,seconds:Math.round(matchTime),score,landed:sortieLanded,altitude:Math.round(altitude),route:flightRoute.slice(),result:missionFailed?'Failed':missionComplete?'Completed':'Abandoned'};
  wtaFlightLog.unshift(entry);wtaFlightLog=wtaFlightLog.slice(0,30);writeStore(WTA_STORE.flightlog,wtaFlightLog);
 }
 function applyWeather(){
@@ -643,6 +643,25 @@ function applyWeather(){
  }
 }
 
+
+function applyMapEnvironment(){
+ const choices=['Alpine Valley','Coastal Front','Desert Fortress','Island Chain'];
+ const chosen=$('mapchoice')?.value||'Random Operation';
+ activeMap=chosen==='Random Operation'?choices[Math.floor(Math.random()*choices.length)]:chosen;
+ const themes={
+  'Alpine Valley':{ground:0x91a17c,water:0x829da5,sky:0x8caec0,mountain:0x8d9884,fog:9000},
+  'Coastal Front':{ground:0x83937c,water:0x4d7f91,sky:0x91b2c1,mountain:0x788c83,fog:8500},
+  'Desert Fortress':{ground:0xb49a6b,water:0x8c9a91,sky:0xc5ad8b,mountain:0xa68e69,fog:7800},
+  'Island Chain':{ground:0x70936f,water:0x3d788e,sky:0x8db7c8,mountain:0x66866c,fog:8800}
+ };
+ const t=themes[activeMap]||themes['Alpine Valley'];
+ if(worldGround)worldGround.material.color.setHex(t.ground);
+ if(worldWater)worldWater.material.color.setHex(t.water);
+ world.forEach(o=>{if(o.material?.color)o.material.color.setHex(t.mountain)});
+ const far=weatherMode==='Fog'?2600:weatherMode==='Rain'?4300:weatherMode==='Snow'?5000:t.fog;
+ scene.fog=new THREE.Fog(t.sky,Math.max(250,far*.12),far);
+ scene.background=new THREE.Color(timeOfDay==='Night'?0x081426:timeOfDay==='Dusk'?0x716b78:timeOfDay==='Dawn'?0x9c8d85:t.sky);
+}
 function applyTimeOfDay(){
  timeOfDay=$('timechoice')?.value||'Day';
  const presets={
