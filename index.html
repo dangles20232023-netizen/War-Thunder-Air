@@ -433,7 +433,7 @@ function launchSortie(){
   // Keep guided equipment unavailable on aircraft profiles without a guided-weapons fit.
   missileCount=!guided?0:($('ordnance').value==='missiles'?4:$('ordnance').value==='none'?0:2);
   active=false;paused=false;fuel=+$('fuelload').value;ammo=500;flares=guided?12:0;sortieMissileLoad=missileCount;sortieFlareLoad=flares;resetAircraftSystems();engineRunning=true;carrierLaunchRecorded=false;const takeoffMission=/runway takeoff|carrier takeoff/.test(mission.toLowerCase());throttle=takeoffMission?1:.65;speed=takeoffMission?0:(aircraft.era==='WWII'?150:260);gear=takeoffMission;if(mission.toLowerCase().includes('emergency landing')){fuel=35;applyAircraftDamage(12);aircraftSystems.engine=Math.min(aircraftSystems.engine,65);aircraftSystems.fuel=Math.min(aircraftSystems.fuel,55);notice('EMERGENCY SCENARIO — SYSTEMS DEGRADED, RETURN TO BASE')}
-  roll=pitch=yaw=0;heading=0;matchTime=0;score=0;missionComplete=false;gear=false;flaps=0;engineTemp=70;autopilot=false;
+  roll=pitch=yaw=0;heading=0;matchTime=0;score=0;missionComplete=false;gear=takeoffMission;flaps=0;engineTemp=70;autopilot=false;
   bullets.forEach(o=>scene.remove(o.mesh));bullets=[];
   missiles.forEach(o=>scene.remove(o.mesh));missiles=[];
   enemies.forEach(o=>scene.remove(o.mesh));allies.forEach(o=>scene.remove(o.mesh));enemies=[];allies=[];
