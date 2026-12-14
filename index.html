@@ -356,7 +356,7 @@ function buildAircraft(color=0x87969a){
  controlSurfaces.flapR=add(new THREE.BoxGeometry(q.span*.25,1.1,q.chord*.2),trim,q.span*.19,-1.9,q.wingPos+q.chord*.4);
  // Distinct horizontal stabilizer and vertical fin.
  let tail=new THREE.Shape();tail.moveTo(0,-q.tailSpan*.34);tail.lineTo(q.tailSpan,-q.tailSpan*.34+q.tailSweep);tail.lineTo(q.tailSpan*.88,q.tailSpan*.18+q.tailSweep*.2);tail.lineTo(0,q.tailSpan*.34);tail.closePath();let tg=new THREE.ShapeGeometry(tail,4);tg.rotateX(-Math.PI/2);add(tg,mat,0,1,q.tailPos);const tailMirror=add(tg.clone(),mat,0,1,q.tailPos);tailMirror.scale.x=-1;
- add(new THREE.ShapeGeometry((()=>{let z=new THREE.Shape();z.moveTo(-q.body*.55,0);z.lineTo(q.body*.55,0);z.lineTo(q.body*.42,q.tailSpan*.85);z.lineTo(-q.body*.25,q.tailSpan*.7);z.closePath();return z})()),mat,0,0,q.tailPos+5);
+ const centerFin=add(new THREE.ShapeGeometry((()=>{let z=new THREE.Shape();z.moveTo(-q.body*.55,0);z.lineTo(q.body*.55,0);z.lineTo(q.body*.42,q.tailSpan*.85);z.lineTo(-q.body*.25,q.tailSpan*.7);z.closePath();return z})()),mat,0,0,q.tailPos+5);centerFin.visible=q.tailCount!==2;
  controlSurfaces.elevator=add(new THREE.BoxGeometry(q.tailSpan*.72,1.1,q.tailSpan*.16),dark,0,-1.6,q.tailPos+q.tailSpan*.2);
  controlSurfaces.rudder=add(new THREE.BoxGeometry(1.2,q.tailSpan*.45,3),dark,0,q.tailSpan*.34,q.tailPos+8);
  if(q.tailCount===2){const fin=add(new THREE.BoxGeometry(2,q.tailSpan*.62,4),mat,-q.body*.9,q.tailSpan*.35,q.tailPos+7);const finR=add(new THREE.BoxGeometry(2,q.tailSpan*.62,4),mat,q.body*.9,q.tailSpan*.35,q.tailPos+7);controlSurfaces.twinFins=[fin,finR]}
