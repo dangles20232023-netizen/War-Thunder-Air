@@ -85,22 +85,32 @@ button,select{font:inherit}button{cursor:pointer;color:#f3f4f4;background:linear
  <div id="replayEvents" style="position:absolute;left:18px;right:18px;top:92px;display:flex;gap:6px;overflow-x:auto;padding:8px;background:rgba(5,12,18,.82);border:1px solid rgba(210,220,230,.18);pointer-events:auto"></div>
 </div>
 <div id="sortie"><div class="sortiecard"><div class="eyebrow">Sortie planning</div><h2>SELECT SPAWN & LOADOUT</h2><p class="muted">Choose where your aircraft enters the operation and configure its equipment before spawning.</p><div class="sortiegrid"><section><div class="eyebrow">Spawn location</div><div class="spawnchoices" id="spawnchoices"><button data-spawn="High-altitude intercept">HIGH ALTITUDE</button><button data-spawn="Low-altitude patrol">LOW ALTITUDE</button><button data-spawn="Western airfield">WEST AIRFIELD</button><button data-spawn="Eastern airfield">EAST AIRFIELD</button><button data-spawn="Carrier approach">CARRIER APPROACH</button><button data-spawn="Main runway">MAIN RUNWAY</button><button data-spawn="Carrier deck">CARRIER DECK</button></div><label for="spawnheading">Entry direction</label><select id="spawnheading"><option value="0">Northbound</option><option value="90">Eastbound</option><option value="180">Southbound</option><option value="270">Westbound</option></select><label for="timechoice">Time of day</label><select id="timechoice"><option>Dawn</option><option selected>Day</option><option>Dusk</option><option>Night</option></select><label for="spawnalt">Starting altitude</label><select id="spawnalt"><option value="1800">1,800 m — Low</option><option value="4500" selected>4,500 m — Medium</option><option value="7500">7,500 m — High</option></select></section><section><div class="eyebrow">Aircraft loadout</div><label for="gunbelt">Gun ammunition</label><select id="gunbelt"><option value="standard">Universal belt</option><option value="air">Air targets</option><option value="ground">Ground targets</option><option value="stealth">Stealth belt</option></select><label for="ordnance">Secondary weapons</label><select id="ordnance"><option value="balanced">Balanced — 2 missiles</option><option value="missiles">Air combat — 4 missiles</option><option value="rockets">Rockets — 2 missile + rockets</option><option value="bombs">Bombs — 2 missile + bombs</option><option value="none">No secondary weapons</option></select><label for="fuelload">Fuel load</label><select id="fuelload"><option value="50">50% — light fuel</option><option value="75" selected>75% — standard</option><option value="100">100% — extended range</option></select><div class="loadoutsummary" id="loadoutsummary">Universal belt · 2 missiles · 75% fuel</div></section></div><div id="spawnstatus" role="status" aria-live="polite" style="grid-column:1/-1;min-height:18px;color:#f0cf8b;font-size:12px"></div><div class="actions"><button id="cancelSortie">Back</button><button type="button" class="primary" id="spawnNow" style="min-width:190px;min-height:48px;pointer-events:auto;position:relative;z-index:10004">SPAWN AIRCRAFT ▶</button></div></div></div>
+<script>
+(function(){
+ document.addEventListener('click',function(event){
+  const button=event.target.closest&&event.target.closest('#spawnNow');
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const status=document.getElementById('spawnstatus');
+  if(status)status.textContent='Loading flight systems…';
+  if(typeof window.__wtaLaunchSortie==='function'){
+   window.__wtaLaunchSortie();
+   return;
+  }
+  window.__wtaSpawnPending=true;
+  window.setTimeout(function(){
+   if(window.__wtaSpawnPending&&typeof window.__wtaLaunchSortie!=='function'){
+    window.__wtaSpawnPending=false;
+    if(status)status.textContent='Flight engine did not initialize. Check your connection and reload the page.';
+   }
+  },1800);
+ },true);
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
-const earlySpawnButton=$('spawnNow');
-if(earlySpawnButton&&!earlySpawnButton.dataset.spawnBound){
- earlySpawnButton.dataset.spawnBound='1';
- earlySpawnButton.addEventListener('click',function(event){
-  event.preventDefault();event.stopImmediatePropagation();
-  const status=$('spawnstatus');
-  if(status)status.textContent='Starting sortie…';
-  try{launchSortie()}catch(error){
-   console.error('Spawn button failure:',error);
-   if(status)status.textContent='Spawn error: '+(error?.message||String(error));
-  }
- },true);
-}
 const planes=[
 {name:'P-51 Mustang',nation:'USA',era:'WWII',role:'Fighter',speed:703,turn:8.5,climb:16, guns:'6 × 12.7 mm',cost:0,level:1},
 {name:'F-4E Phantom II',nation:'USA',era:'Cold War',role:'Multirole',speed:2370,turn:18,climb:210, guns:'M61 20 mm',cost:4200,level:2},
@@ -128,7 +138,7 @@ const planes=[
 {name:"MiG-23MLD",nation:"USSR",era:"Cold War",role:"Fighter",speed:2500,turn:17,climb:230,guns:"GSh-23L 23 mm",cost:2200,level:3},
 {name:"MiG-29SMT",nation:"USSR",era:"Modern",role:"Multirole",speed:2450,turn:10,climb:330,guns:"GSh-30-1 30 mm",cost:3400,level:4},
 {name:"Su-27SM",nation:"USSR",era:"Modern",role:"Air superiority",speed:2500,turn:11,climb:300,guns:"GSh-30-1 30 mm",cost:4400,level:5},
-{name:"Yak-3",nation:"USSR",era:"WWIII",role:"Fighter",speed:655,turn:6,climb:22,guns:"20 mm cannon",cost:0,level:1},
+{name:"Yak-3",nation:"USSR",era:"WWII",role:"Fighter",speed:655,turn:6,climb:22,guns:"20 mm cannon",cost:0,level:1},
 {name:"La-7",nation:"USSR",era:"WWII",role:"Fighter",speed:680,turn:7,climb:20,guns:"2 × 20 mm",cost:500,level:2},
 {name:"Hurricane Mk IIB",nation:"Great Britain",era:"WWII",role:"Fighter",speed:550,turn:12,climb:14,guns:"12 × 7.7 mm",cost:0,level:1},
 {name:"Tempest Mk V",nation:"Great Britain",era:"WWII",role:"Fighter",speed:695,turn:8,climb:23,guns:"4 × 20 mm",cost:500,level:2},
@@ -483,7 +493,7 @@ function launchSortie(){
   $('sortie').style.display='none';$('hangar').style.display='none';$('battle').style.display='block';$('pause').style.display='none';
   $('hudmode').textContent=mode.toUpperCase()+' · '+activeMap.toUpperCase();$('objective').textContent='OBJECTIVE: '+mission.toUpperCase();$('teamstatus').textContent=mission.toLowerCase().includes('free flight')?'FREE FLIGHT  |  NO AI AIRCRAFT':mission.toLowerCase().includes('formation flight')?'FORMATION FLIGHT  |  4 WINGMEN':/precision landing|carrier landing|emergency landing|airfield circuit/.test(mission.toLowerCase())?'LANDING QUALIFICATION  |  NO HOSTILES':'ALLIES 4  |  HOSTILES 5';
   active=true;recordFlightEvent('Sortie started');startEngineAudio();gameStats.battles++;saveGameStats();updateHUD();notice('MISSION START — GOOD HUNT');
- }catch(err){active=false;paused=false;$('battle').style.display='none';$('sortie').style.display='flex';notice('SPAWN FAILED: '+(err&&err.message?err.message:'Unknown error'));console.error('Sortie spawn error:',err)}
+ }catch(err){active=false;paused=false;$('battle').style.display='none';$('sortie').style.display='flex';const status=$('spawnstatus');if(status)status.textContent='Spawn failed: '+(err&&err.message?err.message:'Unknown error');notice('SPAWN FAILED: '+(err&&err.message?err.message:'Unknown error'));console.error('Sortie spawn error:',err)}
 }
 function spawnAI(friend,i){let p=buildAircraft(friend?0x477fa0:0x9b5147);scene.add(p);let side=(i%3-1),row=Math.floor(i/3);let base=player.position.clone();p.position.set(base.x+side*(friend?850:1500)+(Math.random()-.5)*260,Math.max(500,base.y+(i%2?420:-350)+(Math.random()-.5)*180),base.z+(friend?1250:-2800)-row*900+(Math.random()-.5)*300);let o={mesh:p,friend,health:100,angle:Math.random()*6.28,phase:Math.random()*6.28,speed:220+Math.random()*90,fire:Math.random()*2,slot:i,orbit:Math.random()*6.28,skill:.65+Math.random()*.35,behavior:friend?(i%2?'cover':'escort'):['patrol','intercept','defensive'][i%3],disengaging:false};(friend?allies:enemies).push(o)}
 function togglePause(){paused=!paused;$('pause').style.display=paused?'flex':'none';if(paused)notice('FLIGHT PAUSED')}
@@ -495,7 +505,7 @@ function syncAircraftEquipmentUI(){
  if(!guided)sel.value='none';
  $('loadoutsummary').textContent=!guided?'Aircraft profile · gun armament only · '+$('fuelload').value+'% fuel':$('gunbelt').selectedOptions[0].text+' · '+$('ordnance').selectedOptions[0].text+' · '+$('fuelload').value+'% fuel';
 }
-$('spawnchoices').addEventListener('click',e=>{let b=e.target.closest('[data-spawn]');if(!b)return;selectedSpawn=b.dataset.spawn;$('spawnchoices').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));});$('spawnchoices').querySelector('[data-spawn="High-altitude intercept"]').classList.add('selected');function updateLoadoutSummary(){syncAircraftEquipmentUI()}['gunbelt','ordnance','fuelload'].forEach(id=>$(id).onchange=updateLoadoutSummary);$('spawnNow').onclick=e=>{e.preventDefault();launchSortie()};$('cancelSortie').onclick=()=>$('sortie').style.display='none';$('resume').onclick=()=>{paused=false;$('pause').style.display='none'};$('camera').onclick=cycleCamera;$('return').onclick=()=>{if(active){recordFlightEvent('Returned to hangar');saveFlightLog()}active=false;paused=false;if(engineGain&&gameAudio)engineGain.gain.setTargetAtTime(0,gameAudio.currentTime,.08);$('battle').style.display='none';$('hangar').style.display='flex';tab='hangar';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='hangar'));renderHangar()};
+$('spawnchoices').addEventListener('click',e=>{let b=e.target.closest('[data-spawn]');if(!b)return;selectedSpawn=b.dataset.spawn;$('spawnchoices').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));});$('spawnchoices').querySelector('[data-spawn="High-altitude intercept"]').classList.add('selected');function updateLoadoutSummary(){syncAircraftEquipmentUI()}['gunbelt','ordnance','fuelload'].forEach(id=>$(id).onchange=updateLoadoutSummary);$('cancelSortie').onclick=()=>$('sortie').style.display='none';$('resume').onclick=()=>{paused=false;$('pause').style.display='none'};$('camera').onclick=cycleCamera;$('return').onclick=()=>{if(active){recordFlightEvent('Returned to hangar');saveFlightLog()}active=false;paused=false;if(engineGain&&gameAudio)engineGain.gain.setTargetAtTime(0,gameAudio.currentTime,.08);$('battle').style.display='none';$('hangar').style.display='flex';tab='hangar';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='hangar'));renderHangar()};
 function cycleCamera(){if(mode==='Simulator Battles'){cameraMode='cockpit';notice('SIMULATOR: COCKPIT VIEW ONLY')}else{cameraMode=cameraMode==='chase'?'cockpit':cameraMode==='cockpit'?'orbit':'chase';notice('CAMERA: '+cameraMode.toUpperCase())}}
 function toggleGear(){if(aircraftSystems.hydraulics<12){notice('HYDRAULICS FAILED — LANDING GEAR LOCKED');return}gear=!gear;notice('LANDING GEAR '+(gear?'EXTENDED':'RETRACTED'))}function toggleFlaps(){if(aircraftSystems.hydraulics<15){notice('HYDRAULICS FAILED — FLAPS LOCKED');return}flaps=flaps?0:1;notice('FLAPS '+(flaps?'EXTENDED':'RETRACTED'))}
 function useFlares(){if(flares>0){flares=Math.max(0,flares-2);notice('COUNTERMEASURES RELEASED')}else notice('NO COUNTERMEASURES LEFT')}
@@ -947,6 +957,8 @@ function completeCampaignStage(){
 }
 
 init();
+window.__wtaLaunchSortie=launchSortie;
+if(window.__wtaSpawnPending){window.__wtaSpawnPending=false;launchSortie();}
 if(renderer){const q=wtaSettings.quality||'High';renderer.setPixelRatio(q==='Low'?1:q==='Medium'?Math.min(devicePixelRatio,1.25):q==='Ultra'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}$('radar').style.display=wtaSettings.showRadar===false?'none':'block';$('touchhelp').style.display=wtaSettings.showHints===false?'none':'block';
 syncAircraftEquipmentUI();
 </script>
