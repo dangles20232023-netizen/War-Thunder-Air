@@ -127,33 +127,64 @@ function planeSVG(){return '<svg viewBox="0 0 800 440" aria-label="Detailed airc
 function init(){renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('scene').appendChild(renderer.domElement);scene=new THREE.Scene();scene.background=new THREE.Color(0x8caec0);scene.fog=new THREE.Fog(0x8caec0,900,9000);camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,16000);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xddeeff,0x536348,2));let sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-400,900,300);sun.castShadow=true;scene.add(sun);makeWorld();makePlane();window.addEventListener('resize',resize);window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&active)togglePause();if(e.code==='KeyC'&&active&&!paused)cycleCamera();if(e.code==='Space'&&active&&!paused)shoot();if(e.code==='KeyR'&&active&&!paused)fireMissile();if(e.code==='KeyF'&&active&&!paused)useFlares();if(e.code==='KeyG'&&active&&!paused)toggleGear();if(e.code==='KeyV'&&active&&!paused)flaps=flaps?0:1;});window.addEventListener('keyup',e=>keys[e.code]=false);animate();renderHangar()}
 function makeWorld(){let ground=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000,120,120),new THREE.MeshStandardMaterial({color:0x526d52,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-40;ground.receiveShadow=true;scene.add(ground);let water=new THREE.Mesh(new THREE.PlaneGeometry(36000,36000),new THREE.MeshStandardMaterial({color:0x386a83,roughness:.55,metalness:.15}));water.rotation.x=-Math.PI/2;water.position.y=-44;scene.add(water);for(let i=0;i<260;i++){let x=(Math.random()-.5)*30000,z=(Math.random()-.5)*11000,h=80+Math.random()*500;let geo=new THREE.ConeGeometry(250+Math.random()*250,h,5);let m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.27+Math.random()*.08,.25,.18+Math.random()*.12)}));m.position.set(x,h/2-45,z);m.rotation.y=Math.random()*6;scene.add(m);world.push(m)}for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(80+Math.random()*160,30+Math.random()*100,80+Math.random()*140),new THREE.MeshStandardMaterial({color:0x777b79}));b.position.set((Math.random()-.5)*9000,-15,(Math.random()-.5)*3200);scene.add(b)}}
 function buildAircraft(color=0x87969a){
- let g=new THREE.Group(),p=planes[selected]||planes[0],jet=p.era!=='WWII',scale=(jet?1.12:1)*(p.modelScale||1),mat=new THREE.MeshStandardMaterial({color,metalness:.38,roughness:.48}),dark=new THREE.MeshStandardMaterial({color:0x202b32,metalness:.65,roughness:.34}),glass=new THREE.MeshPhysicalMaterial({color:0x29485a,metalness:.35,roughness:.12,transparent:true,opacity:.88}),mark=new THREE.MeshStandardMaterial({color:0xc7b17a,metalness:.2,roughness:.7});
- const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{let o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
- const fus=add(new THREE.CylinderGeometry(jet?8:9,jet?10:13,jet?145:125,18),mat,0,0,0,Math.PI/2);
- add(new THREE.ConeGeometry(jet?8:9,jet?48:38,18),mat,0,0,jet?-91:-82,-Math.PI/2);
- add(new THREE.ConeGeometry(jet?9:12,jet?34:27,16),dark,0,0,jet?92:78,Math.PI/2);
- // Tapered planform wings with swept leading edges and trailing-edge detail.
- let wingShape=new THREE.Shape();let span=(jet?105:112)*(p.modelScale||1),chord=(jet?48:52)*(p.modelScale||1),sweep=jet?27:8;
- wingShape.moveTo(0,-chord*.65);wingShape.lineTo(span,-chord*.65+sweep);wingShape.lineTo(span,chord*.34+sweep*.35);wingShape.lineTo(span*.32,chord*.5);wingShape.lineTo(0,chord*.55);wingShape.closePath();
- let wg=new THREE.ShapeGeometry(wingShape,2);wg.rotateX(-Math.PI/2);add(wg,mat,0,-1,0);
- let tailShape=new THREE.Shape();tailShape.moveTo(0,-15);tailShape.lineTo(42,-11);tailShape.lineTo(39,10);tailShape.lineTo(0,13);tailShape.closePath();let tg=new THREE.ShapeGeometry(tailShape);tg.rotateX(-Math.PI/2);add(tg,mat,0,1,53);
- add(new THREE.BoxGeometry(4,jet?35:32,34),mat,0,jet?17:16,49,0,0,0);
- // Cockpit framing and canopy.
- let canopy=add(new THREE.SphereGeometry(jet?13:12,16,10,0,Math.PI*2,0,Math.PI/2),glass,0,9,-27,0,0,0);canopy.scale.set(jet?.9:1,jet?1.25:1.05,jet?1.8:1.5);
- add(new THREE.BoxGeometry(2,13,2),dark,0,18,-27);
- // Engine nacelles, intake lips and exhaust interiors.
- if(jet){let count=p.name.includes('Phantom')||p.name.includes('F-4')||p.name.includes('F-15')||p.name.includes('F-14')||p.name.includes('F-16D')||p.name.includes('F-15E')||p.name.includes('Su-27UB')?2:1;for(let n=0;n<count;n++){let x=count===1?0:(n?15:-15);add(new THREE.CylinderGeometry(7,8,38,16),dark,x,-1,70,Math.PI/2);add(new THREE.CylinderGeometry(5.5,5.5,2,16),mark,x,-1,90,Math.PI/2);add(new THREE.CylinderGeometry(5,5,2,16),dark,x,-1,92,Math.PI/2);if(count===1){add(new THREE.CylinderGeometry(7,9,24,16),dark,x,-1,-66,Math.PI/2)}}}
- else{add(new THREE.CylinderGeometry(4,4,6,12),dark,0,0,-103,Math.PI/2);for(let k=0;k<3;k++){let blade=add(new THREE.BoxGeometry(2,5,37),dark,0,0,-108,0,0,k*Math.PI*2/3)}}
- // Tail control surfaces, aileron/elevator panel lines, and national-style insignia.
- for(let side of [-1,1]){add(new THREE.BoxGeometry(2,2,jet?28:32),dark,side*span*.66,-2,jet?7:12,0,0,0);add(new THREE.BoxGeometry(2,2,13),mark,side*span*.42,-2,-3,0,0,0);add(new THREE.CylinderGeometry(2,2,18,8),dark,side*span*.72,-7,jet?0:2,0,0,Math.PI/2);
-   // Landing gear struts and wheels.
-   add(new THREE.CylinderGeometry(1.3,1.3,17,8),dark,side*25,-12,12,0,0,0);
-   add(new THREE.CylinderGeometry(5,5,3,12),dark,side*25,-21,12,0,0,Math.PI/2);
-   if(jet){add(new THREE.CylinderGeometry(3,3,13,10),dark,side*7,-6,-55,0,0,Math.PI/2);add(new THREE.BoxGeometry(5,3,28),mat,side*span*.7,1,0,0,0,0)}
+ const p=planes[selected]||planes[0], name=p.name, jet=p.era!=='WWII';
+ const has=(re)=>re.test(name);
+ // Family profiles give each aircraft a distinct historically informed silhouette.
+ let q={span:jet?105:112,chord:jet?48:52,sweep:jet?27:8,root:1,tip:.58,elliptical:false,clipped:false,engines:jet?1:1,booms:false,tailCount:1,tailSpan:32,tailSweep:8,nose:jet?8:10,body:jet?8:10,bodyLen:jet?145:125,canopy:jet?13:12,canopyLen:1.5,prop:!jet,radial:false,intakes:jet?1:0,wingPos:0,tailPos:53,gear:2,fold:false};
+ if(has(/P-51/))Object.assign(q,{span:118,chord:49,sweep:12,tip:.44,body:8.5,bodyLen:143,nose:8,canopy:10,canopyLen:1.85,tailSpan:29,tailSweep:7});
+ if(has(/Spitfire/))Object.assign(q,{span:112,chord:52,sweep:7,tip:.45,elliptical:true,body:8,bodyLen:130,nose:9,canopy:10,canopyLen:1.7,tailSpan:31,tailSweep:4});
+ if(has(/Bf 109/))Object.assign(q,{span:96,chord:47,sweep:5,tip:.5,body:7.5,bodyLen:130,nose:9,canopy:9,canopyLen:1.45,tailSpan:25,tailSweep:5});
+ if(has(/Fw 190/))Object.assign(q,{span:104,chord:48,sweep:6,tip:.5,clipped:true,body:9,bodyLen:130,nose:12,radial:true,canopy:10,canopyLen:1.4,tailSpan:29});
+ if(has(/P-47/))Object.assign(q,{span:112,chord:54,sweep:6,tip:.52,body:12,bodyLen:135,nose:14,radial:true,canopy:11,canopyLen:1.5,tailSpan:33});
+ if(has(/P-38/))Object.assign(q,{span:142,chord:48,sweep:8,tip:.5,engines:2,booms:true,prop:true,body:8,bodyLen:126,nose:8,canopy:10,canopyLen:1.6,tailSpan:47,tailSweep:8,tailPos:48});
+ if(has(/A6M|Zero/))Object.assign(q,{span:120,chord:49,sweep:4,tip:.28,elliptical:true,body:7.5,bodyLen:120,nose:11,radial:true,canopy:9,canopyLen:1.7,tailSpan:28});
+ if(has(/Ki-100/))Object.assign(q,{span:105,chord:47,sweep:5,tip:.48,body:8.5,bodyLen:126,nose:11,radial:true});
+ if(has(/MiG-21/))Object.assign(q,{span:72,chord:43,sweep:58,tip:.42,body:7.5,bodyLen:185,nose:5,canopy:9,canopyLen:1.25,tailSpan:25,tailSweep:43,intakes:1});
+ if(has(/MiG-29|Su-27/))Object.assign(q,{span:125,chord:53,sweep:42,tip:.42,body:10,bodyLen:180,nose:6,canopy:11,canopyLen:1.5,tailSpan:38,tailSweep:38,engines:2,tailCount:2,intakes:2});
+ if(has(/F-16/))Object.assign(q,{span:92,chord:48,sweep:40,tip:.48,body:8,bodyLen:155,nose:5,canopy:12,canopyLen:1.7,tailSpan:28,tailSweep:30,intakes:1});
+ if(has(/F-15/))Object.assign(q,{span:130,chord:52,sweep:38,tip:.48,body:10,bodyLen:190,nose:7,canopy:11,canopyLen:1.5,tailSpan:38,tailSweep:34,engines:2,tailCount:2,intakes:2});
+ if(has(/F-4|Phantom/))Object.assign(q,{span:120,chord:48,sweep:45,tip:.48,body:9,bodyLen:190,nose:6,canopy:11,canopyLen:1.55,tailSpan:34,tailSweep:35,engines:2,tailCount:1,intakes:2});
+ if(has(/F-14/))Object.assign(q,{span:145,chord:50,sweep:25,tip:.48,body:10,bodyLen:195,nose:6,canopy:12,canopyLen:1.65,tailSpan:40,tailSweep:38,engines:2,tailCount:2,intakes:2,fold:true});
+ if(has(/Mirage|Rafale/))Object.assign(q,{span:100,chord:45,sweep:50,tip:.5,body:8,bodyLen:165,nose:5,canopy:10,canopyLen:1.45,tailSpan:30,tailSweep:42,intakes:1});
+ if(has(/Gripen/))Object.assign(q,{span:90,chord:44,sweep:45,tip:.5,body:7.5,bodyLen:155,nose:5,canopy:10,canopyLen:1.5,tailSpan:28,tailSweep:38,intakes:1});
+ if(has(/Typhoon/))Object.assign(q,{span:112,chord:48,sweep:42,tip:.48,body:8,bodyLen:170,nose:5,canopy:11,canopyLen:1.55,tailSpan:32,tailSweep:38,intakes:2});
+ if(has(/J-10/))Object.assign(q,{span:94,chord:46,sweep:48,tip:.5,body:8,bodyLen:160,nose:5,canopy:10,canopyLen:1.5,tailSpan:28,tailSweep:35,intakes:1});
+ const scale=(p.modelScale||1), mat=new THREE.MeshStandardMaterial({color,metalness:.35,roughness:.52}), dark=new THREE.MeshStandardMaterial({color:0x26323a,metalness:.6,roughness:.4}), glass=new THREE.MeshPhysicalMaterial({color:0x31566a,metalness:.3,roughness:.14,transparent:true,opacity:.82}), trim=new THREE.MeshStandardMaterial({color:0xc4b58b,metalness:.25,roughness:.7});
+ const g=new THREE.Group();
+ const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ const planform=(span,root,tip,sweep,style='normal')=>{const sh=new THREE.Shape(), t=tip/root;sh.moveTo(0,-root*.62);sh.lineTo(span,-root*.62+sweep);sh.lineTo(span,root*(style==='elliptical'?.22:.34)+sweep*.25);sh.lineTo(span*.72,root*(style==='elliptical'?.48:.46));sh.lineTo(span*.35,root*.52);sh.lineTo(0,root*.58);sh.closePath();return sh};
+ // Main fuselage, nose and tail taper.
+ add(new THREE.CylinderGeometry(q.body*.78,q.body,q.bodyLen,20),mat,0,0,0,Math.PI/2);
+ add(new THREE.ConeGeometry(q.nose,q.bodyLen*.32,20),mat,0,0,-q.bodyLen*.65,-Math.PI/2);
+ add(new THREE.ConeGeometry(q.body*.72,q.bodyLen*.25,16),mat,0,0,q.bodyLen*.58,Math.PI/2);
+ // Family-specific wing outline, with elliptical tips or clipped tips where appropriate.
+ let sh=planform(q.span,q.chord,q.chord*q.tip,q.sweep,q.elliptical?'elliptical':'normal');
+ if(q.clipped){sh=new THREE.Shape();sh.moveTo(0,-q.chord*.62);sh.lineTo(q.span,-q.chord*.62+q.sweep);sh.lineTo(q.span,q.chord*.18+q.sweep*.25);sh.lineTo(q.span*.86,q.chord*.36);sh.lineTo(q.span*.3,q.chord*.54);sh.lineTo(0,q.chord*.58);sh.closePath()}
+ const wg=new THREE.ShapeGeometry(sh,8);wg.rotateX(-Math.PI/2);add(wg,mat,0,-1,q.wingPos);
+ // Distinct horizontal stabilizer and vertical fin.
+ let tail=new THREE.Shape();tail.moveTo(0,-q.tailSpan*.34);tail.lineTo(q.tailSpan,-q.tailSpan*.34+q.tailSweep);tail.lineTo(q.tailSpan*.88,q.tailSpan*.18+q.tailSweep*.2);tail.lineTo(0,q.tailSpan*.34);tail.closePath();let tg=new THREE.ShapeGeometry(tail,4);tg.rotateX(-Math.PI/2);add(tg,mat,0,1,q.tailPos);
+ add(new THREE.ShapeGeometry((()=>{let z=new THREE.Shape();z.moveTo(-q.body*.55,0);z.lineTo(q.body*.55,0);z.lineTo(q.body*.42,q.tailSpan*.85);z.lineTo(-q.body*.25,q.tailSpan*.7);z.closePath();return z})()),mat,0,0,q.tailPos+5);
+ // Canopy and windscreen.
+ const canopy=add(new THREE.SphereGeometry(q.canopy,18,12,0,Math.PI*2,0,Math.PI/2),glass,0,q.body*.95,-q.bodyLen*.16);canopy.scale.set(.92,1.15,q.canopyLen);
+ add(new THREE.BoxGeometry(1.6,q.canopy*1.7,2),dark,0,q.body*2.05,-q.bodyLen*.16);
+ // Engine and intake architecture.
+ if(q.engines===2){for(const side of [-1,1]){const x=side*(q.booms? q.span*.31: q.body*1.05);if(q.booms){add(new THREE.CylinderGeometry(q.body*.7,q.body*.82,q.bodyLen*.82,16),mat,x,0,5,Math.PI/2);add(new THREE.ConeGeometry(q.body*.72,20,16),mat,x,0,-q.bodyLen*.4,-Math.PI/2);add(new THREE.CylinderGeometry(3.5,3.5,5,12),dark,x,0,-q.bodyLen*.82,Math.PI/2)}else{add(new THREE.CylinderGeometry(q.body*.72,q.body*.78,36,16),dark,x,-1,q.bodyLen*.38,Math.PI/2);add(new THREE.CylinderGeometry(q.body*.5,q.body*.5,3,16),trim,x,-1,q.bodyLen*.58,Math.PI/2)}}}
+ else if(jet){add(new THREE.CylinderGeometry(q.body*.68,q.body*.75,42,16),dark,0,-1,q.bodyLen*.43,Math.PI/2);add(new THREE.CylinderGeometry(q.body*.48,q.body*.48,3,16),trim,0,-1,q.bodyLen*.59,Math.PI/2)}
+ if(jet){for(let n=0;n<q.intakes;n++){let x=q.intakes===1?0:(n?1:-1)*q.body*1.55;add(new THREE.CylinderGeometry(q.body*.55,q.body*.68,9,16),dark,x,-q.body*.15,-q.bodyLen*.27,Math.PI/2);add(new THREE.CylinderGeometry(q.body*.43,q.body*.43,2,16),trim,x,-q.body*.15,-q.bodyLen*.31,Math.PI/2)}}
+ // P-38 twin-boom layout with connecting tailplane and nacelles.
+ if(q.booms){for(const side of [-1,1]){const x=side*q.span*.31;add(new THREE.CylinderGeometry(q.body*.82,q.body*.92,q.bodyLen*.85,16),mat,x,0,8,Math.PI/2);add(new THREE.ConeGeometry(q.body*.8,22,16),mat,x,0,-q.bodyLen*.42,-Math.PI/2);add(new THREE.CylinderGeometry(3,3,6,12),dark,x,0,-q.bodyLen*.86,Math.PI/2)}}
+ // Propeller and spinner for piston aircraft.
+ if(q.prop){add(new THREE.ConeGeometry(q.body*.42,13,16),trim,0,0,-q.bodyLen*.82,-Math.PI/2);for(let k=0;k<(q.radial?4:4);k++){const a=k*Math.PI/2;const blade=add(new THREE.BoxGeometry(3,5,q.radial?39:34),dark,0,0,-q.bodyLen*.91);blade.rotation.z=a;}}
+ // Wing-mounted details: engine pods, gun ports, control surfaces and panel lines.
+ if(q.engines===2&&!q.booms){for(const side of [-1,1]){const x=side*q.span*.3;add(new THREE.CylinderGeometry(q.body*.48,q.body*.5,30,14),dark,x,-1,8,Math.PI/2)}}
+ for(const side of [-1,1]){add(new THREE.BoxGeometry(q.span*.48,1.2,2),dark,side*q.span*.43,-2,3);add(new THREE.BoxGeometry(2,2,q.tailSpan*.7),dark,side*q.tailSpan*.3,-2,q.tailPos-4);
+  // Landing gear struts and wheels sized relative to the airframe.
+  add(new THREE.CylinderGeometry(1.2,1.2,14,8),dark,side*q.span*.18,-q.body*1.35,3);add(new THREE.CylinderGeometry(4,4,3,12),dark,side*q.span*.18,-q.body*2.1,3,0,0,Math.PI/2);
+  if(jet){add(new THREE.BoxGeometry(4,2,18),mat,side*q.span*.56,0,8)}
  }
- add(new THREE.CylinderGeometry(1.2,1.2,48,8),dark,0,-3,-18,0,0,Math.PI/2);
- // Surface access panels and subtle rivet rows.
- for(let side of [-1,1]){for(let j=0;j<7;j++){let dot=add(new THREE.SphereGeometry(.8,5,4),mark,side*(18+j*10),1,-5+j*4);dot.scale.set(1,.5,1)}}
+ add(new THREE.CylinderGeometry(1.1,1.1,10,8),dark,0,-q.body*1.25,-q.bodyLen*.25);
+ // A few restrained access-panel and rivet details.
+ for(const side of [-1,1])for(let k=0;k<9;k++){let dot=add(new THREE.SphereGeometry(.55,5,4),trim,side*(q.body+ k*q.span*.035),q.body*.82,-q.bodyLen*.2+k*4);dot.scale.set(1,.45,1)}
  g.scale.setScalar(scale);return g
 }
 function makePlane(){player=buildAircraft();scene.add(player);player.position.set(0,900,0)}
