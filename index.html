@@ -871,6 +871,7 @@ function finishSinglePlayerMission(message){
 function failSinglePlayerMission(message){
  if(missionComplete||missionFailed)return;missionFailed=true;notice(message);saveFlightLog();
 }
+function recordFlightEvent(label){flightEvents.push({sample:Math.max(0,flightRoute.length-1),time:Math.round(matchTime),label:label})}
 function recordFlightSample(dt){
  routeSampleClock+=dt;if(routeSampleClock<2)return;routeSampleClock=0;
  if(!player)return;flightRoute.push([Math.round(player.position.x),Math.round(player.position.y),Math.round(player.position.z),Math.round(speed*3.6),Math.round(heading),Math.round(pitch*1000)/1000,Math.round(roll*1000)/1000,Math.round(throttle*100),Math.round(engineTemp),Math.round(icingLevel*100)]);
