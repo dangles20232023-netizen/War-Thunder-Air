@@ -66,6 +66,18 @@ button,select{font:inherit}button{cursor:pointer;color:#f3f4f4;background:linear
  </div>
  <div id="pause"><div class="pausecard"><div class="eyebrow">Mission paused</div><h2>FLIGHT MENU</h2><button id="resume">Resume flight</button><button id="camera">Change camera</button><button id="return">Return to hangar</button></div></div>
 </div>
+
+<div id="replayviewer" style="display:none;position:absolute;inset:0;z-index:50;background:rgba(3,8,12,.22);pointer-events:none">
+ <div style="position:absolute;left:18px;right:18px;top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;background:rgba(5,12,18,.88);border:1px solid rgba(210,220,230,.25);pointer-events:auto">
+  <b style="letter-spacing:.14em;color:#e6c985">FLIGHT REPLAY</b>
+  <button id="replayPlay">PAUSE</button>
+  <label for="replaySeek" style="font-size:11px">TIMELINE</label>
+  <input id="replaySeek" type="range" min="0" max="1" value="0" style="flex:1;min-width:150px">
+  <select id="replaySpeed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  <span id="replayReadout" style="font-size:11px;color:#d7e0e4">SAMPLE 1 / 1</span>
+  <button id="replayExit">EXIT REPLAY</button>
+ </div>
+</div>
 <div id="sortie"><div class="sortiecard"><div class="eyebrow">Sortie planning</div><h2>SELECT SPAWN & LOADOUT</h2><p class="muted">Choose where your aircraft enters the operation and configure its equipment before spawning.</p><div class="sortiegrid"><section><div class="eyebrow">Spawn location</div><div class="spawnchoices" id="spawnchoices"><button data-spawn="High-altitude intercept">HIGH ALTITUDE</button><button data-spawn="Low-altitude patrol">LOW ALTITUDE</button><button data-spawn="Western airfield">WEST AIRFIELD</button><button data-spawn="Eastern airfield">EAST AIRFIELD</button></div><label for="spawnheading">Entry direction</label><select id="spawnheading"><option value="0">Northbound</option><option value="90">Eastbound</option><option value="180">Southbound</option><option value="270">Westbound</option></select><label for="spawnalt">Starting altitude</label><select id="spawnalt"><option value="1800">1,800 m — Low</option><option value="4500" selected>4,500 m — Medium</option><option value="7500">7,500 m — High</option></select></section><section><div class="eyebrow">Aircraft loadout</div><label for="gunbelt">Gun ammunition</label><select id="gunbelt"><option value="standard">Universal belt</option><option value="air">Air targets</option><option value="ground">Ground targets</option><option value="stealth">Stealth belt</option></select><label for="ordnance">Secondary weapons</label><select id="ordnance"><option value="balanced">Balanced — 2 missiles</option><option value="missiles">Air combat — 4 missiles</option><option value="rockets">Rockets — 2 missile + rockets</option><option value="bombs">Bombs — 2 missile + bombs</option><option value="none">No secondary weapons</option></select><label for="fuelload">Fuel load</label><select id="fuelload"><option value="50">50% — light fuel</option><option value="75" selected>75% — standard</option><option value="100">100% — extended range</option></select><div class="loadoutsummary" id="loadoutsummary">Universal belt · 2 missiles · 75% fuel</div></section></div><div class="actions"><button id="cancelSortie">Back</button><button class="primary" id="spawnNow">SPAWN AIRCRAFT ▶</button></div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -138,6 +150,7 @@ let researchNation='USA',researchPoints=0,selected=0,selectedSpawn='High-altitud
 
 let windVector=new THREE.Vector3(),windSpeed=0,turbulence=0,engineTemp=70,autopilot=false,holdHeading=0,holdAltitude=1200,cloudLayers=[];
 const airportCenters=[[0,0],[-9500,1000],[9500,-1000]];
+let flightReplay=null,flightReplayMesh=null;
 function canResearch(i){const p=planes[i];if(p.variantOf){const base=planes.findIndex(q=>q.name===p.variantOf);return base>=0&&unlocked.has(base)}const prev=planes.findIndex(q=>q.nation===p.nation&&q.level===p.level-1);return p.level===1||(prev>=0&&unlocked.has(prev))}
 function planeSVG(){return '<svg viewBox="0 0 800 440" aria-label="Detailed aircraft silhouette"><defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#c3cdd0"/><stop offset=".4" stop-color="#71838b"/><stop offset="1" stop-color="#263640"/></linearGradient><linearGradient id="canopy" x2="0" y2="1"><stop stop-color="#6f9eaf"/><stop offset="1" stop-color="#182d3b"/></linearGradient></defs><g fill="url(#metal)" stroke="#d4dfe2" stroke-width="2"><path d="M390 24 Q408 21 414 62 L425 188 690 274 704 300 424 274 430 350 495 392 495 410 405 384 310 410 312 391 374 350 378 274 96 300 110 274 375 188 382 62Z"/><path d="M380 168 L210 115 185 124 354 210Z"/><path d="M420 168 L590 115 615 124 446 210Z"/><path d="M394 35 L406 35 414 185 386 185Z"/><path d="M385 65 Q400 42 415 65 L411 147 389 147Z" fill="url(#canopy)"/><path d="M385 215 L415 215 420 270 380 270Z"/><path d="M365 285 L435 285 430 302 370 302Z" fill="#33454e"/></g><g class="panel-lines"><path d="M400 50 L400 350 M120 281 L380 226 M680 281 L420 226 M390 158 L250 130 M410 158 L550 130 M380 274 L96 300 M420 274 L704 300 M370 350 L310 410 M430 350 L495 410"/><path d="M390 178 L410 178 M380 193 L420 193 M385 306 L415 306"/></g><g class="marking"><circle cx="240" cy="253" r="15"/><circle cx="560" cy="253" r="15"/><path d="M390 30 L410 30 400 12Z"/></g></svg>'}
 function init(){renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('scene').appendChild(renderer.domElement);scene=new THREE.Scene();scene.background=new THREE.Color(0x8caec0);scene.fog=new THREE.Fog(0x8caec0,900,9000);camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,16000);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xddeeff,0x536348,2));let sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-400,900,300);sun.castShadow=true;scene.add(sun);makeWorld();buildAirfields();buildCloudLayers();makePlane();window.addEventListener('resize',resize);window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&active)togglePause();if(e.code==='KeyC'&&active&&!paused)cycleCamera();if(e.code==='Space'&&active&&!paused)shoot();if(e.code==='KeyR'&&active&&!paused&&planes[selected].era!=='WWII')fireMissile();if(e.code==='KeyF'&&active&&!paused)useFlares();if(e.code==='KeyG'&&active&&!paused)toggleGear();if(e.code==='KeyV'&&active&&!paused)flaps=flaps?0:1;if(e.code==='KeyP'&&active&&!paused){autopilot=!autopilot;if(autopilot){holdHeading=heading;holdAltitude=altitude}notice('AUTOPILOT '+(autopilot?'ENGAGED':'DISENGAGED'))}if(e.code==='KeyT'&&active&&!paused){trimPitch=THREE.MathUtils.clamp(trimPitch+.05,-.3,.3);notice('PITCH TRIM '+trimPitch.toFixed(2))}if(e.code==='KeyX'&&active&&!paused){trimPitch=0;notice('TRIM RESET')}});window.addEventListener('keyup',e=>keys[e.code]=false);animate();renderHangar()}
@@ -377,7 +390,7 @@ function useFlares(){if(flares>0){flares=Math.max(0,flares-2);notice('COUNTERMEA
 function shoot(){if(ammo<=0)return;let now=performance.now();if(now-lastShot<100)return;lastShot=now;ammo--;let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Mesh(new THREE.SphereGeometry(3,6,6),new THREE.MeshBasicMaterial({color:0xffd58b}));mesh.position.copy(player.position).add(dir.clone().multiplyScalar(95));scene.add(mesh);bullets.push({mesh,dir,life:2.2,friend:false})}
 function fireMissile(){if(missileCount<=0){notice('NO MISSILES REMAINING');return}let now=performance.now();if(now-lastMissile<1200)return;lastMissile=now;missileCount--;let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Mesh(new THREE.ConeGeometry(5,36,8),new THREE.MeshStandardMaterial({color:0xb7c0c2,metalness:.6}));mesh.position.copy(player.position).add(dir.clone().multiplyScalar(90));mesh.quaternion.copy(player.quaternion);scene.add(mesh);missiles.push({mesh,dir,life:9,target:nearestEnemy()});notice('MISSILE AWAY')}
 function nearestEnemy(){let best=null,d=4000;for(let e of enemies){if(e.health<=0)continue;let x=e.mesh.position.distanceTo(player.position);if(x<d){d=x;best=e}}return best}
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(active&&!paused)update(dt);renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(active&&!paused)update(dt);if(flightReplay&&flightReplay.playing)updateFlightReplay(dt);renderer.render(scene,camera)}
 function update(dt){matchTime+=dt;gameStats.flightSeconds+=dt;gameStats.bestAltitude=Math.max(gameStats.bestAltitude,Math.round(altitude));if(Math.floor(matchTime)%10===0)saveGameStats();fuel=Math.max(0,fuel-dt*(.035+throttle*.045));if(keys.ShiftLeft||keys.ShiftRight)throttle=Math.min(1,throttle+dt*.3);if(keys.ControlLeft||keys.ControlRight)throttle=Math.max(0,throttle-dt*.3);let pIn=(keys.KeyW?1:0)-(keys.KeyS?1:0)+trimPitch,rIn=(keys.KeyA?1:0)-(keys.KeyD?1:0),yIn=(keys.KeyQ?1:0)-(keys.KeyE?1:0);if(autopilot){const hdgError=((holdHeading-heading+540)%360)-180;pIn=THREE.MathUtils.clamp((holdAltitude-altitude)*.0012-pitch*.8,-.38,.38);rIn=THREE.MathUtils.clamp(hdgError*.012-roll*.85,-.42,.42);yIn=0}let responsiveness=(mode==='Simulator Battles'?.65:mode==='Realistic Battles'?.85:1.2)*(wtaSettings?.sensitivity||1);pitch=THREE.MathUtils.damp(pitch,pIn*.75,responsiveness,dt);roll=THREE.MathUtils.damp(roll,rIn*.95,responsiveness,dt);yaw=THREE.MathUtils.damp(yaw,yIn*.45+Math.sin(roll)*.18,responsiveness,dt);player.rotation.order='YXZ';player.rotation.x=pitch;player.rotation.z=-roll;player.rotation.y+=yaw*dt;const cs=player.userData.controlSurfaces;if(cs){if(cs.aileronL)cs.aileronL.rotation.z=roll*.42;if(cs.aileronR)cs.aileronR.rotation.z=-roll*.42;if(cs.elevator)cs.elevator.rotation.x=pitch*.4;if(cs.rudder)cs.rudder.rotation.y=yaw*.4;if(cs.flapL)cs.flapL.rotation.x=flaps?-.24:0;if(cs.flapR)cs.flapR.rotation.x=flaps?-.24:0;for(const key of ['gearL','gearR','wheelL','wheelR','gearN','wheelN'])if(cs[key])cs[key].visible=!active||gear;if(cs.landingLight)cs.landingLight.intensity=active&&gear?1.5:0;if(cs.beaconLight)cs.beaconLight.intensity=.2+(Math.sin(matchTime*4)>0.72?1.8:0);}heading=(heading+yaw*dt*45+360)%360;let ac=planes[selected],max=ac.speed/3.6,drag=1+(gear?.34:0)+(flaps?.12:0),massFactor=1+fuel*.00045,powerFactor=Math.max(.82,1-altitude/42000),desired=max*powerFactor*(.12+throttle*.88)/(drag*massFactor);
  let stallSpeed=(ac.era==='WWII'?105:150)+(Math.max(0,ac.turn-10)*1.4),liftFactor=THREE.MathUtils.clamp(speed/Math.max(stallSpeed,1),.25,1.12);
  speed=THREE.MathUtils.damp(speed,desired,engineCondition<40?.45:1.05,dt);
@@ -426,7 +439,7 @@ if(op==='systems')d.innerHTML='<h3>Single-player systems</h3><p class="muted">Of
 if(op==='campaignlog')d.innerHTML=renderCampaign();
 if(op==='challenges')d.innerHTML=renderChallenge();
 if(op==='compare'){d.innerHTML=renderCompare();setTimeout(comparePlanes,0)}
-if(op==='replay'){d.innerHTML='<h3>Local flight log</h3><p class="muted">Recent sorties saved on this browser. This is a mission log, not a full visual replay recording.</p>'+(wtaFlightLog.length?wtaFlightLog.map(x=>'<div class="ops-detail"><b>'+x.aircraft+'</b><div class="stat"><span>'+x.date+'</span><span>'+x.mode+'</span></div><div class="stat"><span>Mission / weather</span><span>'+x.mission+' / '+x.weather+'</span></div><div class="stat"><span>Duration / altitude</span><span>'+Math.floor(x.seconds/60)+'m '+x.seconds%60+'s / '+x.altitude+'m</span></div>'+renderRouteCanvas(x.route||[])+'</div>').join(''):'<p class="muted">No completed sorties logged yet.</p>');drawRoutePreviews(d)}
+if(op==='replay'){d.innerHTML='<h3>Local flight log</h3><p class="muted">Recent sorties include a recorded 3D flight path and telemetry replay.</p>'+(wtaFlightLog.length?wtaFlightLog.map((x,i)=>'<div class="ops-detail"><b>'+x.aircraft+'</b><div class="stat"><span>'+x.date+'</span><span>'+x.mode+'</span></div><div class="stat"><span>Mission / weather</span><span>'+x.mission+' / '+x.weather+'</span></div><div class="stat"><span>Duration / altitude</span><span>'+Math.floor(x.seconds/60)+'m '+x.seconds%60+'s / '+x.altitude+'m</span></div><button data-flight-replay="'+i+'" '+((x.route||[]).length<2?'disabled':'')+'>OPEN 3D REPLAY</button>'+renderRouteCanvas(x.route||[])+'</div>').join(''):'<p class="muted">No completed sorties logged yet.</p>');drawRoutePreviews(d)}
 if(op==='appearance')d.innerHTML=renderAppearance();
 if(op==='options')d.innerHTML=renderOptions();
 if(op==='manual')d.innerHTML=renderManual();
@@ -436,6 +449,7 @@ $('leftcontent').addEventListener('input',e=>{if(!e.target.classList.contains('r
 
 $('leftcontent').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-flight-replay')){const entry=wtaFlightLog[+b.dataset.flightReplay];if(entry)startFlightReplay(entry);return}
  if(b.hasAttribute('data-campaign-start')){const c=campaignStages[wtaCampaign.stage];if(c){$('mission').value=c.mission;$('mode').value='Realistic Battles';tab='hangar';document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab==='hangar'));renderHangar();notice('Campaign operation selected: '+c.name)}}
  if(b.hasAttribute('data-campaign-reset')){if(confirm('Reset all local campaign progress?')){wtaCampaign={stage:0,completed:[],bestStage:0};writeStore(WTA_STORE.campaign,wtaCampaign);openOpsDetail(renderCampaign())}}
  if(b.hasAttribute('data-compare-refresh'))comparePlanes();
@@ -464,6 +478,45 @@ const campaignStages=[
 ];
 function openOpsDetail(html){const d=$('opsdetail');if(d)d.innerHTML=html}
 
+
+function startFlightReplay(entry){
+ const route=Array.isArray(entry.route)?entry.route:[];
+ if(route.length<2){notice('This sortie does not contain enough recorded flight data.');return}
+ const previousSelected=selected,previousTab=tab,idx=planes.findIndex(p=>p.name===entry.aircraft);
+ if(idx>=0)selected=idx;
+ flightReplay={entry,route,cursor:0,playing:true,speed:1,previousSelected,previousTab};
+ if(player&&player.parent)scene.remove(player);
+ flightReplayMesh=buildAircraft();scene.add(flightReplayMesh);
+ $('hangar').style.display='none';$('battle').style.display='none';$('replayviewer').style.display='block';
+ $('replaySeek').max=route.length-1;$('replaySeek').value=0;$('replaySpeed').value='1';$('replayPlay').textContent='PAUSE';
+ applyFlightReplaySample(0);
+}
+function applyFlightReplaySample(cursor){
+ if(!flightReplay||!flightReplayMesh)return;
+ const route=flightReplay.route,i=Math.min(route.length-1,Math.floor(cursor)),t=Math.max(0,Math.min(1,cursor-i)),a=route[i],b=route[Math.min(i+1,route.length-1)];
+ const mix=(n,fallback=0)=>((a[n]??fallback)+((b[n]??fallback)-(a[n]??fallback))*t);
+ const x=mix(0),y=mix(1),z=mix(2),hdgA=a[4]||0,hdgB=b[4]??hdgA,hdgDelta=((hdgB-hdgA+540)%360)-180,hdg=hdgA+hdgDelta*t;
+ flightReplayMesh.position.set(x,y,z);flightReplayMesh.rotation.order='YXZ';flightReplayMesh.rotation.set(mix(5),THREE.MathUtils.degToRad(hdg),-mix(6));
+ const forward=new THREE.Vector3(0,0,-1).applyQuaternion(flightReplayMesh.quaternion),cam=new THREE.Vector3(0,95,330).applyQuaternion(flightReplayMesh.quaternion).add(flightReplayMesh.position);
+ camera.position.lerp(cam,.28);camera.lookAt(flightReplayMesh.position.clone().add(forward.multiplyScalar(420)));
+ $('replaySeek').value=cursor;$('replayReadout').textContent='SAMPLE '+(i+1)+' / '+route.length+' · '+Math.round(mix(3))+' km/h · '+Math.round(mix(1))+' m';
+}
+function updateFlightReplay(dt){
+ if(!flightReplay)return;
+ flightReplay.cursor+=dt*flightReplay.speed/2;
+ if(flightReplay.cursor>=flightReplay.route.length-1){flightReplay.cursor=flightReplay.route.length-1;flightReplay.playing=false;$('replayPlay').textContent='PLAY'}
+ applyFlightReplaySample(flightReplay.cursor);
+}
+function exitFlightReplay(){
+ if(flightReplayMesh){scene.remove(flightReplayMesh);flightReplayMesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()});flightReplayMesh=null}
+ if(flightReplay){selected=flightReplay.previousSelected;tab=flightReplay.previousTab}
+ flightReplay=null;if(player&&!player.parent)scene.add(player);if(player){player.position.set(0,900,0);player.rotation.set(0,0,0)}
+ $('replayviewer').style.display='none';$('hangar').style.display='flex';renderHangar();
+}
+$('replayPlay').onclick=()=>{if(!flightReplay)return;flightReplay.playing=!flightReplay.playing;$('replayPlay').textContent=flightReplay.playing?'PAUSE':'PLAY'};
+$('replaySeek').oninput=()=>{if(!flightReplay)return;flightReplay.cursor=+$('replaySeek').value;applyFlightReplaySample(flightReplay.cursor)};
+$('replaySpeed').onchange=()=>{if(flightReplay)flightReplay.speed=+$('replaySpeed').value};
+$('replayExit').onclick=exitFlightReplay;
 function renderCareer(){
  const hours=gameStats.flightSeconds/3600,sorties=gameStats.battles||0,landings=gameStats.landings||0;
  const xp=Math.floor(gameStats.flightSeconds/30)+sorties*120+landings*80;
