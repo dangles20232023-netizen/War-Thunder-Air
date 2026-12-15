@@ -40,6 +40,25 @@ button,select{font:inherit}button{cursor:pointer;color:#f3f4f4;background:linear
 #navmap canvas{width:100%;height:auto;display:block;background:#101d25}
 .navmap-title,.navmap-legend{font-size:9px;letter-spacing:.13em;color:#d9c28e;padding:4px 2px}
 .navmap-legend{color:#9baab5}
+
+/* Shared War Thunder-style tier rows across all four research lines */
+.tree{display:block;min-width:1060px;overflow-x:auto;overflow-y:auto}
+.tree-board{width:100%;min-width:1040px}
+.tree-board-head,.tree-tier-columns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tree-board-head{position:sticky;top:0;z-index:5;background:#101a22;padding:4px 2px 0}
+.tree-board-head .tree-lane-head{min-width:0;box-sizing:border-box}
+.tree-tier-row{position:relative;padding:0 2px 16px;margin:0 0 10px}
+.tree-tier-row>.tree-rank{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 12px;padding:8px 10px;border:0;border-top:1px solid rgba(215,180,106,.82);border-bottom:1px solid rgba(215,180,106,.28);background:linear-gradient(90deg,rgba(215,180,106,.12),rgba(215,180,106,.025) 65%,transparent);font-size:10px}
+.tree-tier-row>.tree-rank:before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:rgba(215,180,106,.8);pointer-events:none}
+.tree-tier-row>.tree-rank b{font-weight:700;white-space:nowrap}
+.tree-tier-row>.tree-rank small{float:none;text-align:right;font-size:8px}
+.tree-tier-columns{align-items:start;min-height:10px}
+.tree-tier-column{min-width:0;display:flex;flex-direction:column;gap:8px}
+.tree-tier-column:empty{min-height:8px}
+.tree-tier-column .tree-node{min-width:0}
+.tree-tier-column .aircraft{height:100%;min-height:100px}
+.tree-lane-head{border-bottom:0;margin-bottom:0}
+@media(max-width:1050px){.tree-board{min-width:900px}.tree-board-head,.tree-tier-columns{grid-template-columns:repeat(4,minmax(205px,1fr))}}
 </style>
 </head>
 <body>
@@ -191,8 +210,8 @@ const airportCenters=[[0,0],[-9500,1000],[9500,-1000]];const carrierCenters=[[0,
 let flightReplay=null,flightReplayMesh=null;
 let timeOfDay='Day',starField=null,radarMode='search';
 function researchTier(p){return Math.max(1,Number(p.level)||1)}
-function tierProgress(nation,category,tier){const members=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===nation&&researchCategory(x.p)===category&&researchTier(x.p)===tier);return {members,unlocked:members.filter(x=>unlocked.has(x.i)).length}}
-function canResearch(i){const p=planes[i],category=researchCategory(p),tier=researchTier(p);if(unlocked.has(i))return false;if(p.variantOf){const base=planes.findIndex(q=>q.name===p.variantOf);if(base<0||!unlocked.has(base))return false}if(tier<=1)return true;const previous=tierProgress(p.nation,category,tier-1);const required=Math.min(3,previous.members.length);return required>0&&previous.unlocked>=required}
+function nationTierProgress(nation,tier){const members=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===nation&&researchTier(x.p)===tier);return {members,unlocked:members.filter(x=>unlocked.has(x.i)).length}}
+function canResearch(i){const p=planes[i],tier=researchTier(p);if(unlocked.has(i))return false;if(p.variantOf){const base=planes.findIndex(q=>q.name===p.variantOf);if(base<0||!unlocked.has(base))return false}if(tier<=1)return true;const previous=nationTierProgress(p.nation,tier-1);const required=Math.min(3,previous.members.length);return required>0&&previous.unlocked>=required}
 function researchCategory(p){
  const role=(p.role||'').toLowerCase(),name=p.name.toLowerCase();
  if(role==='bomber'||role==='heavy bomber'||/bomber|b-17|b-24|b-25|b-26|b-29|b-50|tu-4|tu-16|h-5|h-6|ju 88|he 111|he 177|do 217|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\.162|g4m|ki-49|ki-67|g5n|br\.20|sm\.79|p\.108|sm\.81/.test(name))return 'BOMBERS';
@@ -223,14 +242,26 @@ for(const nation of [...new Set(planes.map(p=>p.nation))])for(const category of 
 function renderResearchTreeContents(){
  const categories=['FIGHTERS','BOMBERS','FIGHTER ATTACK / CAS','STRIKE'];
  const nationPlanes=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===researchNation);
- return categories.map(category=>{
-  const items=nationPlanes.filter(x=>researchCategory(x.p)===category).sort((a,b)=>(category==='BOMBERS'?a.p.bomberRank-b.p.bomberRank:a.p.level-b.p.level)||(['WWI','WWII','Early jet','Cold War','Modern'].indexOf(a.p.era)-['WWI','WWII','Early jet','Cold War','Modern'].indexOf(b.p.era))||a.p.name.localeCompare(b.p.name));
-  const tiers=[...new Set(items.map(x=>researchTier(x.p)))].sort((a,b)=>a-b);
-  return '<section class="tree-lane"><header class="tree-lane-head"><b>'+category+'</b><small>'+items.length+' AIRCRAFT · PROGRESSION LINE</small></header>'+tiers.map(tier=>{
-   const tierItems=items.filter(x=>researchTier(x.p)===tier);
-   const progress=tier>1?tierProgress(researchNation,category,tier-1):null;const required=progress?Math.min(3,progress.members.length):0;const gateLabel=tier===1?'STARTING TIER':(progress.unlocked+'/'+required+' FROM TIER '+(tier-1)+' REQUIRED');return '<div class="tree-tier"><div class="tree-rank">TIER '+tier+' <small>'+gateLabel+'</small></div>'+tierItems.map(({p,i})=>{const rank=aircraftRankMap.get(i)||{rank:1,total:1};const rankLabel=rank.rank===1?'TOP OF LINE':rank.rank<=Math.ceil(rank.total*.25)?'HIGH RANK':rank.rank<=Math.ceil(rank.total*.6)?'MID RANK':'LOWER RANK';return '<div class="tree-node"><div class="aircraft '+(selected===i?'selected':'')+'"><b>'+p.name+'</b><small>'+p.era+' · '+p.role+'</small><small>LINE RANK #'+rank.rank+' / '+rank.total+' · '+rankLabel+'</small><small>'+p.speed+' km/h · '+p.turn+' s turn · '+p.climb+' m/s climb</small><small>'+(unlocked.has(i)?'✓ RESEARCHED':(canResearch(i)?'RESEARCH COST '+(p.cost||0)+' RP':(p.variantOf?'LOCKED · RESEARCH '+p.variantOf+' FIRST':'LOCKED · RESEARCH '+Math.min(3,tierProgress(p.nation,researchCategory(p),researchTier(p)-1).members.length)+' AIRCRAFT IN TIER '+(researchTier(p)-1)+' FIRST')))+'</small>'+(unlocked.has(i)?'<button data-select-research="'+i+'">Select aircraft</button>':(canResearch(i)?'<button data-buy="'+i+'">Research aircraft</button>':'') )+'</div></div>';}).join('')+'</div>';
-  }).join('')+(items.length?'':'<div class="muted" style="padding:14px 4px">No aircraft in this line for this nation yet.</div>')+'</section>';
+ const byCategory=Object.fromEntries(categories.map(category=>[category,nationPlanes.filter(x=>researchCategory(x.p)===category).sort((a,b)=>(category==='BOMBERS'?a.p.bomberRank-b.p.bomberRank:a.p.level-b.p.level)||(['WWI','WWII','Early jet','Cold War','Modern'].indexOf(a.p.era)-['WWI','WWII','Early jet','Cold War','Modern'].indexOf(b.p.era))||a.p.name.localeCompare(b.p.name))]));
+ const tiers=[...new Set(nationPlanes.map(x=>researchTier(x.p)))].sort((a,b)=>a-b);
+ const headers='<div class="tree-board-head">'+categories.map(category=>'<header class="tree-lane-head"><b>'+category+'</b><small>'+byCategory[category].length+' AIRCRAFT · PROGRESSION LINE</small></header>').join('')+'</div>';
+ const rows=tiers.map(tier=>{
+  const progress=tier>1?nationTierProgress(researchNation,tier-1):null;
+  const required=progress?Math.min(3,progress.members.length):0;
+  const gateLabel=tier===1?'STARTING TIER':(progress.unlocked+'/'+required+' FROM ANY LINE IN TIER '+(tier-1)+' REQUIRED');
+  const columns=categories.map(category=>{
+   const tierItems=byCategory[category].filter(x=>researchTier(x.p)===tier);
+   return '<div class="tree-tier-column">'+tierItems.map(({p,i})=>{
+    const rank=aircraftRankMap.get(i)||{rank:1,total:1};
+    const rankLabel=rank.rank===1?'TOP OF LINE':rank.rank<=Math.ceil(rank.total*.25)?'HIGH RANK':rank.rank<=Math.ceil(rank.total*.6)?'MID RANK':'LOWER RANK';
+    const gateCount=tier>1?Math.min(3,nationTierProgress(p.nation,tier-1).members.length):0;
+    const lockedText=p.variantOf?'LOCKED · RESEARCH '+p.variantOf+' FIRST':'LOCKED · RESEARCH '+gateCount+' AIRCRAFT IN TIER '+(tier-1)+' FIRST';
+    return '<div class="tree-node"><div class="aircraft '+(selected===i?'selected':'')+'"><b>'+p.name+'</b><small>'+p.era+' · '+p.role+'</small><small>LINE RANK #'+rank.rank+' / '+rank.total+' · '+rankLabel+'</small><small>'+p.speed+' km/h · '+p.turn+' s turn · '+p.climb+' m/s climb</small><small>'+(unlocked.has(i)?'✓ RESEARCHED':(canResearch(i)?'RESEARCH COST '+(p.cost||0)+' RP':lockedText))+'</small>'+(unlocked.has(i)?'<button data-select-research="'+i+'">Select aircraft</button>':(canResearch(i)?'<button data-buy="'+i+'">Research aircraft</button>':'') )+'</div></div>';
+   }).join('')+'</div>';
+  }).join('');
+  return '<section class="tree-tier-row"><div class="tree-rank"><b>TIER '+tier+'</b><small>'+gateLabel+'</small></div><div class="tree-tier-columns">'+columns+'</div></section>';
  }).join('');
+ return '<div class="tree-board">'+headers+rows+'</div>';
 }
 function planeSVG(){return '<svg viewBox="0 0 800 440" aria-label="Detailed aircraft silhouette"><defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#c3cdd0"/><stop offset=".4" stop-color="#71838b"/><stop offset="1" stop-color="#263640"/></linearGradient><linearGradient id="canopy" x2="0" y2="1"><stop stop-color="#6f9eaf"/><stop offset="1" stop-color="#182d3b"/></linearGradient></defs><g fill="url(#metal)" stroke="#d4dfe2" stroke-width="2"><path d="M390 24 Q408 21 414 62 L425 188 690 274 704 300 424 274 430 350 495 392 495 410 405 384 310 410 312 391 374 350 378 274 96 300 110 274 375 188 382 62Z"/><path d="M380 168 L210 115 185 124 354 210Z"/><path d="M420 168 L590 115 615 124 446 210Z"/><path d="M394 35 L406 35 414 185 386 185Z"/><path d="M385 65 Q400 42 415 65 L411 147 389 147Z" fill="url(#canopy)"/><path d="M385 215 L415 215 420 270 380 270Z"/><path d="M365 285 L435 285 430 302 370 302Z" fill="#33454e"/></g><g class="panel-lines"><path d="M400 50 L400 350 M120 281 L380 226 M680 281 L420 226 M390 158 L250 130 M410 158 L550 130 M380 274 L96 300 M420 274 L704 300 M370 350 L310 410 M430 350 L495 410"/><path d="M390 178 L410 178 M380 193 L420 193 M385 306 L415 306"/></g><g class="marking"><circle cx="240" cy="253" r="15"/><circle cx="560" cy="253" r="15"/><path d="M390 30 L410 30 400 12Z"/></g></svg>'}
 function init(){renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('scene').appendChild(renderer.domElement);scene=new THREE.Scene();lightningLight=new THREE.PointLight(0xc7ddff,0,6200,2);scene.add(lightningLight);scene.background=new THREE.Color(0x8caec0);scene.fog=new THREE.Fog(0x8caec0,900,9000);camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,16000);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xddeeff,0x536348,2));let sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-400,900,300);sun.castShadow=true;scene.add(sun);makeWorld();buildMapGeography();buildUrbanAreas();buildAirfields();buildCarrier();buildCloudLayers();makePlane();window.addEventListener('resize',resize);window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&active)togglePause();if(e.code==='KeyC'&&active&&!paused)cycleCamera();if(e.code==='Space'&&active&&!paused)shoot();if(e.code==='KeyR'&&active&&!paused&&planes[selected].era!=='WWII')fireMissile();if(e.code==='KeyF'&&active&&!paused)useFlares();if(e.code==='KeyG'&&active&&!paused)toggleGear();if(e.code==='KeyV'&&active&&!paused)toggleFlaps();if(e.code==='KeyP'&&active&&!paused){autopilot=!autopilot;autopilotMode='hold';if(autopilot){holdHeading=heading;holdAltitude=altitude}notice('AUTOPILOT '+(autopilot?'HEADING HOLD':'DISENGAGED'))}if(e.code==='KeyK'&&active&&!paused){if(missionWaypoints.length>missionProgress){autopilot=true;autopilotMode='route';notice('AUTOPILOT ROUTE FOLLOW ENGAGED')}else notice('NO ACTIVE WAYPOINT ROUTE')}if(e.code==='KeyM'&&active&&!paused){const m=$('navmap');m.style.display=m.style.display==='none'?'block':'none';if(m.style.display==='block')drawNavigationMap()}if(e.code==='KeyN'&&active&&!paused){radarMode=radarMode==='search'?'track':radarMode==='track'?'standby':'search';notice('RADAR MODE: '+radarMode.toUpperCase())}if(e.code==='Digit1'&&active&&!paused){wingmanOrder='formation';notice('WINGMEN: FORM UP')}if(e.code==='Digit2'&&active&&!paused){wingmanOrder='cover';notice('WINGMEN: COVER PLAYER')}if(e.code==='Digit3'&&active&&!paused){wingmanOrder='return';notice('WINGMEN: RETURN TO BASE')}if(e.code==='Digit4'&&active&&!paused){wingmanOrder='engage';notice('WINGMEN: ENGAGE HOSTILE AIRCRAFT')}if(e.code==='KeyO'&&active&&!paused){oxygenEnabled=!oxygenEnabled;notice('OXYGEN SUPPLY '+(oxygenEnabled?'ON':'OFF'))}if(e.code==='KeyI'&&active&&!paused){if(engineRunning){engineRunning=false;notice('ENGINE SHUT DOWN — GLIDE MODE')}else if(engineCondition>10&&fuel>0&&aircraftSystems.electrical>10){engineRunning=true;notice('ENGINE STARTED')}else notice('ENGINE CANNOT START — CHECK FUEL, ELECTRICAL AND CONDITION')}if(e.code==='KeyT'&&active&&!paused){trimPitch=THREE.MathUtils.clamp(trimPitch+.05,-.3,.3);notice('PITCH TRIM '+trimPitch.toFixed(2))}if(e.code==='KeyX'&&active&&!paused){trimPitch=0;notice('TRIM RESET')}});window.addEventListener('keyup',e=>keys[e.code]=false);animate();renderHangar()}
