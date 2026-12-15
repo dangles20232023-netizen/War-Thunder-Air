@@ -221,6 +221,30 @@ function researchCategory(p){
 }
 const bomberRankOrders={"USA":["B-18A Bolo","B-25C Mitchell","B-25J Mitchell","B-26B Marauder","B-17E Flying Fortress","B-17G Flying Fortress","B-24D Liberator","B-24J Liberator","A-26B Invader","B-29A Superfortress","B-32 Dominator","B-50 Superfortress","B-36J Peacemaker","B-47E Stratojet","B-52H Stratofortress","B-58A Hustler","B-1B Lancer","B-2A Spirit"],"Germany":["Do 17 Z-2","He 111 H-6","Ju 88 A-4","Ju 88 S-1","Do 217 E-2","He 177 A-5 Greif","Do 217 K-1","Ju 188 A-2","Ar 234 B-2 Blitz"],"USSR":["Il-4","DB-3F (Il-4 early)","Pe-2 series 110","Tu-2S","Yer-2","Tu-4","Tu-16","M-4 Bison","Tu-95MS Bear","Tu-22 Blinder","Tu-22M3 Backfire","Tu-160 Blackjack"],"Great Britain":["Wellington Mk III","Handley Page Hampden","Manchester Mk I","Short Stirling B Mk III","Halifax B.III","Lancaster B.I","Mosquito B Mk IV","Avro Shackleton MR.3","Canberra B.2","Vickers Valiant B.1","Handley Page Victor B.2","Avro Vulcan B.2"],"Japan":["Ki-21-I Sally","G3M2 Nell","G4M1 Betty","Ki-49-II Donryu","Ki-67-I Hiryu","G4M2 Betty","G5N1 Shinzan","P1Y1 Ginga"],"France":["Farman F.222","Amiot 143","LeO 451","Bloch MB.162","SO.4050 Vautour IIB","Mirage IVA"],"Sweden":["Saab B 3C","Saab B 18A","Saab 18B","Saab 32B Lansen (bomber)"],"China":["H-5","H-6A","H-6D","H-6K","H-6N"],"Italy":["SM.81 Pipistrello","BR.20M Cicogna","SM.79 Sparviero","Cant Z.1007bis Alcione","SM.84","P.108B","Piaggio P.108A Artigliere"],"Israel":["B-17 Flying Fortress (Israeli service)","B-24 Liberator (Israeli service)"]};
 for(const p of planes){if(researchCategory(p)==='BOMBERS'){const order=bomberRankOrders[p.nation]||[];const pos=order.indexOf(p.name);p.bomberRank=pos>=0?pos+1:Math.max(1,Math.round((p.level||1)));}}
+// Rebalance every aircraft by historical era first, then by relative capability within its nation and research line.
+const eraTierBands={'WWI':[1,1],'WWII':[1,3],'Early jet':[3,4],'Cold War':[4,6],'Modern':[6,8]};
+const tierGroups=new Map();
+for(const p of planes){
+ const band=eraTierBands[p.era]||[3,6];
+ const key=p.nation+'|'+researchCategory(p)+'|'+p.era;
+ if(!tierGroups.has(key))tierGroups.set(key,{band,items:[]});
+ tierGroups.get(key).items.push(p);
+}
+for(const group of tierGroups.values()){
+ const [low,high]=group.band;
+ const ordered=group.items.slice().sort((a,b)=>aircraftPerformanceScore(a)-aircraftPerformanceScore(b));
+ ordered.forEach((p,index)=>{
+  const fraction=ordered.length>1?index/(ordered.length-1):0;
+  p.level=low+Math.round(fraction*(high-low));
+ });
+}
+// Keep every named upgrade at or above its immediate predecessor's tier.
+for(const p of planes){
+ if(p.variantOf){
+  const parent=planes.find(q=>q.name===p.variantOf);
+  if(parent)p.level=Math.max(p.level,parent.level);
+ }
+}
 function aircraftPerformanceScore(p){
  const eraOrder={'WWI':0,'WWII':1,'Early jet':2,'Cold War':3,'Modern':4};
  const category=researchCategory(p);
