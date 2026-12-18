@@ -235,10 +235,16 @@ function researchTier(p){return Math.max(1,Number(p.level)||1)}
 function nationTierProgress(nation,tier){const members=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===nation&&researchTier(x.p)===tier);return {members,unlocked:members.filter(x=>unlocked.has(x.i)).length}}
 function canResearch(i){const p=planes[i],tier=researchTier(p);if(unlocked.has(i))return false;if(p.variantOf){const base=planes.findIndex(q=>q.name===p.variantOf);if(base<0||!unlocked.has(base))return false}if(tier<=1)return true;const previous=nationTierProgress(p.nation,tier-1);const required=Math.min(3,previous.members.length);return required>0&&previous.unlocked>=required}
 function researchCategory(p){
- const role=(p.role||'').toLowerCase(),name=p.name.toLowerCase();
- if(role==='bomber'||role==='heavy bomber'||/bomber|b-17|b-24|b-25|b-26|b-29|b-50|tu-4|tu-16|h-5|h-6|ju 88|he 111|he 177|do 217|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\.162|g4m|ki-49|ki-67|g5n|br\.20|sm\.79|p\.108|sm\.81/.test(name))return 'BOMBERS';
- if(role==='attack'||role==='fighter-bomber'||/a-10|su-25|il-2|il-10|a-1\b|a-4\b|a-6\b|a-7\b|ad-4|ju 87|hs 129|breguet 693|beaufighter|typhoon mk|d3a|b5n|b7a|q-5|ba\.65|a-4n/.test(name))return 'FIGHTER ATTACK / CAS';
- if(role==='strike fighter'||/strike eagle|f-111|tornado|jaguar|mirage 2000d|su-17|su-22|f-1\b|amx international|saab 32|j-16/.test(name))return 'STRIKE';
+ const role=(p.role||'').toLowerCase(),name=p.name.toLowerCase(),speed=Number(p.speed)||0;
+ // Keep role overrides explicit for aircraft whose primary in-game job is well established.
+ if(/\\bf-15\\b|strike eagle|\\bf-111\\b|tornado|jaguar|mirage 2000d|su-17|su-22|\\bf-1\\b|amx international|saab 32|j-16/.test(name))return 'STRIKE';
+ if(/\\bf-16\\b|\\bf-104\\b|\\bf-106\\b|\\bf-102\\b|\\bf-4\\b|\\bf-14\\b|\\bf-15j\\b|mig-19|mig-21|mig-23|mig-25|mig-29|mig-31|su-15|su-27|su-30|su-35|interceptor/.test(name))return 'INTERCEPTORS';
+ if(role==='bomber'||role==='heavy bomber'||/bomber|b-17|b-24|b-25|b-26|b-29|b-50|tu-4|tu-16|h-5|h-6|ju 88|he 111|he 177|do 217|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\\.162|g4m|ki-49|ki-67|g5n|br\\.20|sm\\.79|p\\.108|sm\\.81/.test(name))return 'BOMBERS';
+ if(role==='attack'||role==='fighter-bomber'||role==='strike fighter'||/a-10|su-25|il-2|il-10|a-1\\b|a-4\\b|a-6\\b|a-7\\b|ad-4|ju 87|hs 129|breguet 693|beaufighter|typhoon mk|d3a|b5n|b7a|q-5|ba\\.65|a-4n|strike fighter|fighter-bomber/.test(name+' '+role))return 'STRIKE';
+ if(role==='fighter'){
+  const threshold={'WWI':320,'WWII':680,'Early jet':900,'Cold War':1120,'Modern':1250}[p.era]||1120;
+  if(speed>=threshold)return 'INTERCEPTORS';
+ }
  return 'FIGHTERS';
 }
 const bomberRankOrders={"USA":["B-18A Bolo","B-25C Mitchell","B-25J Mitchell","B-26B Marauder","B-17E Flying Fortress","B-17G Flying Fortress","B-24D Liberator","B-24J Liberator","A-26B Invader","B-29A Superfortress","B-32 Dominator","B-50 Superfortress","B-36J Peacemaker","B-47E Stratojet","B-52H Stratofortress","B-58A Hustler","B-1B Lancer","B-2A Spirit"],"Germany":["Do 17 Z-2","He 111 H-6","Ju 88 A-4","Ju 88 S-1","Do 217 E-2","He 177 A-5 Greif","Do 217 K-1","Ju 188 A-2","Ar 234 B-2 Blitz"],"USSR":["Il-4","DB-3F (Il-4 early)","Pe-2 series 110","Tu-2S","Yer-2","Tu-4","Tu-16","M-4 Bison","Tu-95MS Bear","Tu-22 Blinder","Tu-22M3 Backfire","Tu-160 Blackjack"],"Great Britain":["Wellington Mk III","Handley Page Hampden","Manchester Mk I","Short Stirling B Mk III","Halifax B.III","Lancaster B.I","Mosquito B Mk IV","Avro Shackleton MR.3","Canberra B.2","Vickers Valiant B.1","Handley Page Victor B.2","Avro Vulcan B.2"],"Japan":["Ki-21-I Sally","G3M2 Nell","G4M1 Betty","Ki-49-II Donryu","Ki-67-I Hiryu","G4M2 Betty","G5N1 Shinzan","P1Y1 Ginga"],"France":["Farman F.222","Amiot 143","LeO 451","Bloch MB.162","SO.4050 Vautour IIB","Mirage IVA"],"Sweden":["Saab B 3C","Saab B 18A","Saab 18B","Saab 32B Lansen (bomber)"],"China":["H-5","H-6A","H-6D","H-6K","H-6N"],"Italy":["SM.81 Pipistrello","BR.20M Cicogna","SM.79 Sparviero","Cant Z.1007bis Alcione","SM.84","P.108B","Piaggio P.108A Artigliere"],"Israel":["B-17 Flying Fortress (Israeli service)","B-24 Liberator (Israeli service)"]};
@@ -271,7 +277,7 @@ function aircraftPerformanceScore(p){
  const eraOrder={'WWI':0,'WWII':1,'Early jet':2,'Cold War':3,'Modern':4};
  const category=researchCategory(p);
  const speed=Math.max(0,Number(p.speed)||0),climb=Math.max(0,Number(p.climb)||0),turn=Math.max(1,Number(p.turn)||30);
- const limits=category==='BOMBERS'?[1800,120,55]:category==='FIGHTER ATTACK / CAS'?[2200,180,40]:category==='STRIKE'?[3500,300,35]:[3200,350,28];
+ const limits=category==='BOMBERS'?[1800,120,55]:category==='STRIKE'?[3500,300,35]:category==='INTERCEPTORS'?[3600,380,24]:[3200,350,28];
  const speedScore=Math.min(1,speed/limits[0]),climbScore=Math.min(1,climb/limits[1]),turnScore=1-Math.min(1,turn/limits[2]);
  const eraScore=(eraOrder[p.era]||0)/4;
  if(category==='BOMBERS')return speedScore*.22+climbScore*.13+turnScore*.05+eraScore*.10+(Math.min(1,(p.bomberRank||1)/18))*.50;
@@ -280,13 +286,13 @@ function aircraftPerformanceScore(p){
  return speedScore*.38+climbScore*.27+turnScore*.20+eraScore*.15;
 }
 const aircraftRankMap=new Map();
-for(const nation of [...new Set(planes.map(p=>p.nation))])for(const category of ['FIGHTERS','BOMBERS','FIGHTER ATTACK / CAS','STRIKE']){
+for(const nation of [...new Set(planes.map(p=>p.nation))])for(const category of ['FIGHTERS','INTERCEPTORS','BOMBERS','STRIKE']){
  const group=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===nation&&researchCategory(x.p)===category);
  const ordered=group.slice().sort((a,b)=>category==='BOMBERS'?(a.p.bomberRank-b.p.bomberRank||aircraftPerformanceScore(b.p)-aircraftPerformanceScore(a.p)):(aircraftPerformanceScore(b.p)-aircraftPerformanceScore(a.p))||a.p.name.localeCompare(b.p.name));
  ordered.forEach((x,index)=>aircraftRankMap.set(x.i,{rank:index+1,total:ordered.length,score:aircraftPerformanceScore(x.p)}));
 }
 function renderResearchTreeContents(){
- const categories=['FIGHTERS','BOMBERS','FIGHTER ATTACK / CAS','STRIKE'];
+ const categories=['FIGHTERS','INTERCEPTORS','BOMBERS','STRIKE'];
  const nationPlanes=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===researchNation);
  const byCategory=Object.fromEntries(categories.map(category=>[category,nationPlanes.filter(x=>researchCategory(x.p)===category).sort((a,b)=>(category==='BOMBERS'?a.p.bomberRank-b.p.bomberRank:a.p.level-b.p.level)||(['WWI','WWII','Early jet','Cold War','Modern'].indexOf(a.p.era)-['WWI','WWII','Early jet','Cold War','Modern'].indexOf(b.p.era))||a.p.name.localeCompare(b.p.name))]));
  const tiers=[...new Set(nationPlanes.map(x=>researchTier(x.p)))].sort((a,b)=>a-b);
