@@ -127,6 +127,26 @@ button,select{font:inherit}button{cursor:pointer;color:#f3f4f4;background:linear
  },true);
 })();
 </script>
+<script>
+(function(){
+ window.__wtaModuleReady=false;
+ window.addEventListener('error',function(e){
+  if(e.target&&e.target.tagName==='SCRIPT'&&e.target.type==='module'){
+   const box=document.getElementById('leftcontent');
+   if(box)box.innerHTML='<p style="color:#ffd18a;padding:12px">The game engine could not load. Check that your browser can access cdn.jsdelivr.net, then reload.</p>';
+   const title=document.getElementById('lefttitle');if(title)title.textContent='Game engine unavailable';
+  }
+ },true);
+ document.addEventListener('click',function(e){
+  const b=e.target.closest&&e.target.closest('.tabs button');
+  if(!b||window.__wtaModuleReady)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  const title=document.getElementById('lefttitle'),box=document.getElementById('leftcontent');
+  if(title)title.textContent=b.textContent+' — engine not loaded';
+  if(box)box.innerHTML='<p style="color:#ffd18a;padding:12px">The game interface did not finish starting, so this section is unavailable. Reload the page and check whether your browser or an extension is blocking the 3D engine download.</p>';
+ },true);
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const $=id=>document.getElementById(id);
@@ -1047,6 +1067,7 @@ function completeCampaignStage(){
 }
 
 init();
+window.__wtaModuleReady=true;
 window.__wtaLaunchSortie=launchSortie;
 if(window.__wtaSpawnPending){window.__wtaSpawnPending=false;launchSortie();}
 if(renderer){const q=wtaSettings.quality||'High';renderer.setPixelRatio(q==='Low'?1:q==='Medium'?Math.min(devicePixelRatio,1.25):q==='Ultra'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}$('radar').style.display=wtaSettings.showRadar===false?'none':'block';$('touchhelp').style.display=wtaSettings.showHints===false?'none':'block';
