@@ -237,10 +237,10 @@ function canResearch(i){const p=planes[i],tier=researchTier(p);if(unlocked.has(i
 function researchCategory(p){
  const role=(p.role||'').toLowerCase(),name=p.name.toLowerCase(),speed=Number(p.speed)||0;
  // Keep role overrides explicit for aircraft whose primary in-game job is well established.
- if(/\\bf-15\\b|strike eagle|\\bf-111\\b|tornado|jaguar|mirage 2000d|su-17|su-22|\\bf-1\\b|amx international|saab 32|j-16/.test(name))return 'STRIKE';
- if(/\\bf-16\\b|\\bf-104\\b|\\bf-106\\b|\\bf-102\\b|\\bf-4\\b|\\bf-14\\b|\\bf-15j\\b|mig-19|mig-21|mig-23|mig-25|mig-29|mig-31|su-15|su-27|su-30|su-35|interceptor/.test(name))return 'INTERCEPTORS';
- if(role==='bomber'||role==='heavy bomber'||/bomber|b-17|b-24|b-25|b-26|b-29|b-50|tu-4|tu-16|h-5|h-6|ju 88|he 111|he 177|do 217|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\\.162|g4m|ki-49|ki-67|g5n|br\\.20|sm\\.79|p\\.108|sm\\.81/.test(name))return 'BOMBERS';
- if(role==='attack'||role==='fighter-bomber'||role==='strike fighter'||/a-10|su-25|il-2|il-10|a-1\\b|a-4\\b|a-6\\b|a-7\\b|ad-4|ju 87|hs 129|breguet 693|beaufighter|typhoon mk|d3a|b5n|b7a|q-5|ba\\.65|a-4n|strike fighter|fighter-bomber/.test(name+' '+role))return 'STRIKE';
+ if(/\bf-15\b|strike eagle|\bf-111\b|tornado|jaguar|mirage 2000d|su-17|su-22|\bf-1\b|amx international|saab 32|j-16/.test(name))return 'STRIKE';
+ if(/\bf-16\b|\bf-104\b|\bf-106\b|\bf-102\b|\bf-4\b|\bf-14\b|\bf-15j\b|mig-19|mig-21|mig-23|mig-25|mig-29|mig-31|su-15|su-27|su-30|su-35|interceptor/.test(name))return 'INTERCEPTORS';
+ if(role==='bomber'||role==='heavy bomber'||/bomber|b-17|b-24|b-25|b-26|b-29|b-50|tu-4|tu-16|h-5|h-6|ju 88|he 111|he 177|do 217|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\.162|g4m|ki-49|ki-67|g5n|br\.20|sm\.79|p\.108|sm\.81/.test(name))return 'BOMBERS';
+ if(role==='attack'||role==='fighter-bomber'||role==='strike fighter'||/a-10|su-25|il-2|il-10|a-1\b|a-4\b|a-6\b|a-7\b|ad-4|ju 87|hs 129|breguet 693|beaufighter|typhoon mk|d3a|b5n|b7a|q-5|ba\.65|a-4n|strike fighter|fighter-bomber/.test(name+' '+role))return 'STRIKE';
  if(role==='fighter'){
   const threshold={'WWI':320,'WWII':680,'Early jet':900,'Cold War':1120,'Modern':1250}[p.era]||1120;
   if(speed>=threshold)return 'INTERCEPTORS';
