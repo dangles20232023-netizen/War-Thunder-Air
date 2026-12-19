@@ -280,7 +280,6 @@ function aircraftPerformanceScore(p){
  const speedScore=Math.min(1,speed/limits[0]),climbScore=Math.min(1,climb/limits[1]),turnScore=1-Math.min(1,turn/limits[2]);
  const eraScore=(eraOrder[p.era]||0)/4;
  if(category==='BOMBERS')return speedScore*.22+climbScore*.13+turnScore*.05+eraScore*.10+(Math.min(1,(p.bomberRank||1)/18))*.50;
- if(category==='FIGHTER ATTACK / CAS')return speedScore*.34+climbScore*.24+turnScore*.18+eraScore*.24;
  if(category==='STRIKE')return speedScore*.34+climbScore*.25+turnScore*.10+eraScore*.31;
  return speedScore*.38+climbScore*.27+turnScore*.20+eraScore*.15;
 }
