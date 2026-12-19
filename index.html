@@ -238,7 +238,7 @@ function researchCategory(p){
  const role=String(p.role||'').toLowerCase(),name=String(p.name||'').toLowerCase();
  // Classify by the aircraft's real-world mission, not its top speed.
  // Bomber mission takes priority over generic strike/fighter labels.
- if(role.includes('bomber')||/\bbomber\b|\bb-17\b|\bb-24\b|\bb-25\b|\bb-26\b|\bb-29\b|\bb-50\b|\btu-4\b|\btu-16\b|\bh-5\b|\bh-6\b|\bju 88\b|\bhe 111\b|\bhe 177\b|\bdo 217\b|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\.162|g4m|ki-49|ki-67|g5n|br\.20|sm\.79|p\.108|sm\.81/.test(name))return 'BOMBERS';
+ if(['bomber','heavy bomber'].includes(role)||/\bbomber\b|\bb-17\b|\bb-24\b|\bb-25\b|\bb-26\b|\bb-29\b|\bb-50\b|\btu-4\b|\btu-16\b|\bh-5\b|\bh-6\b|\bju 88\b|\bhe 111\b|\bhe 177\b|\bdo 217\b|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\.162|g4m|ki-49|ki-67|g5n|br\.20|sm\.79|p\.108|sm\.81/.test(name))return 'BOMBERS';
  // Dedicated attack, close-support and strike aircraft belong in the combined Strike line.
  if(['attack','fighter-bomber','strike fighter'].includes(role)||/a-10|su-25|il-2|il-10|\ba-1\b|\ba-4\b|\ba-6\b|\ba-7\b|ad-4|ju 87|hs 129|breguet 693|q-5|ba\.65|harrier gr|tornado gr|jaguar|mirage 2000d|su-17|su-22|\bf-111\b|\bf-15e\b|strike eagle|\bf-1\b|amx international|saab 32|g\.91 r/.test(name))return 'STRIKE';
  // Dedicated interceptors; do not infer this role from speed alone.
