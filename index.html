@@ -235,16 +235,15 @@ function researchTier(p){return Math.max(1,Number(p.level)||1)}
 function nationTierProgress(nation,tier){const members=planes.map((p,i)=>({p,i})).filter(x=>x.p.nation===nation&&researchTier(x.p)===tier);return {members,unlocked:members.filter(x=>unlocked.has(x.i)).length}}
 function canResearch(i){const p=planes[i],tier=researchTier(p);if(unlocked.has(i))return false;if(p.variantOf){const base=planes.findIndex(q=>q.name===p.variantOf);if(base<0||!unlocked.has(base))return false}if(tier<=1)return true;const previous=nationTierProgress(p.nation,tier-1);const required=Math.min(3,previous.members.length);return required>0&&previous.unlocked>=required}
 function researchCategory(p){
- const role=(p.role||'').toLowerCase(),name=p.name.toLowerCase(),speed=Number(p.speed)||0;
- // Keep role overrides explicit for aircraft whose primary in-game job is well established.
- if(/\bf-15\b|strike eagle|\bf-111\b|tornado|jaguar|mirage 2000d|su-17|su-22|\bf-1\b|amx international|saab 32|j-16/.test(name))return 'STRIKE';
- if(/\bf-16\b|\bf-104\b|\bf-106\b|\bf-102\b|\bf-4\b|\bf-14\b|\bf-15j\b|mig-19|mig-21|mig-23|mig-25|mig-29|mig-31|su-15|su-27|su-30|su-35|interceptor/.test(name))return 'INTERCEPTORS';
- if(role==='bomber'||role==='heavy bomber'||/bomber|b-17|b-24|b-25|b-26|b-29|b-50|tu-4|tu-16|h-5|h-6|ju 88|he 111|he 177|do 217|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\.162|g4m|ki-49|ki-67|g5n|br\.20|sm\.79|p\.108|sm\.81/.test(name))return 'BOMBERS';
- if(role==='attack'||role==='fighter-bomber'||role==='strike fighter'||/a-10|su-25|il-2|il-10|a-1\b|a-4\b|a-6\b|a-7\b|ad-4|ju 87|hs 129|breguet 693|beaufighter|typhoon mk|d3a|b5n|b7a|q-5|ba\.65|a-4n|strike fighter|fighter-bomber/.test(name+' '+role))return 'STRIKE';
- if(role==='fighter'){
-  const threshold={'WWI':320,'WWII':680,'Early jet':900,'Cold War':1120,'Modern':1250}[p.era]||1120;
-  if(speed>=threshold)return 'INTERCEPTORS';
- }
+ const role=String(p.role||'').toLowerCase(),name=String(p.name||'').toLowerCase();
+ // Classify by the aircraft's real-world mission, not its top speed.
+ // Bomber mission takes priority over generic strike/fighter labels.
+ if(role.includes('bomber')||/\\bbomber\\b|\\bb-17\\b|\\bb-24\\b|\\bb-25\\b|\\bb-26\\b|\\bb-29\\b|\\bb-50\\b|\\btu-4\\b|\\btu-16\\b|\\bh-5\\b|\\bh-6\\b|\\bju 88\\b|\\bhe 111\\b|\\bhe 177\\b|\\bdo 217\\b|lancaster|halifax|stirling|wellington|canberra b|amiot 143|leo 451|mb\\.162|g4m|ki-49|ki-67|g5n|br\\.20|sm\\.79|p\\.108|sm\\.81/.test(name))return 'BOMBERS';
+ // Dedicated attack, close-support and strike aircraft belong in the combined Strike line.
+ if(['attack','fighter-bomber','strike fighter'].includes(role)||/a-10|su-25|il-2|il-10|\\ba-1\\b|\\ba-4\\b|\\ba-6\\b|\\ba-7\\b|ad-4|ju 87|hs 129|breguet 693|q-5|ba\\.65|harrier gr|tornado gr|jaguar|mirage 2000d|su-17|su-22|\\bf-111\\b|\\bf-15e\\b|strike eagle|\\bf-1\\b|amx international|saab 32|g\\.91 r/.test(name))return 'STRIKE';
+ // Dedicated interceptors; do not infer this role from speed alone.
+ if(role==='interceptor'||/\\bf-102\\b|\\bf-104\\b|\\bf-106\\b|\\bmi[g-]?(25|31)\\b|\\bsu-15\\b|\\bj-8b\\b|\\bja 37\\b|\\benglish electric lightning\\b|\\bj2m[0-9]*/.test(name))return 'INTERCEPTORS';
+ // Air-superiority, fleet, heavy, multirole and ordinary fighters stay in Fighters.
  return 'FIGHTERS';
 }
 const bomberRankOrders={"USA":["B-18A Bolo","B-25C Mitchell","B-25J Mitchell","B-26B Marauder","B-17E Flying Fortress","B-17G Flying Fortress","B-24D Liberator","B-24J Liberator","A-26B Invader","B-29A Superfortress","B-32 Dominator","B-50 Superfortress","B-36J Peacemaker","B-47E Stratojet","B-52H Stratofortress","B-58A Hustler","B-1B Lancer","B-2A Spirit"],"Germany":["Do 17 Z-2","He 111 H-6","Ju 88 A-4","Ju 88 S-1","Do 217 E-2","He 177 A-5 Greif","Do 217 K-1","Ju 188 A-2","Ar 234 B-2 Blitz"],"USSR":["Il-4","DB-3F (Il-4 early)","Pe-2 series 110","Tu-2S","Yer-2","Tu-4","Tu-16","M-4 Bison","Tu-95MS Bear","Tu-22 Blinder","Tu-22M3 Backfire","Tu-160 Blackjack"],"Great Britain":["Wellington Mk III","Handley Page Hampden","Manchester Mk I","Short Stirling B Mk III","Halifax B.III","Lancaster B.I","Mosquito B Mk IV","Avro Shackleton MR.3","Canberra B.2","Vickers Valiant B.1","Handley Page Victor B.2","Avro Vulcan B.2"],"Japan":["Ki-21-I Sally","G3M2 Nell","G4M1 Betty","Ki-49-II Donryu","Ki-67-I Hiryu","G4M2 Betty","G5N1 Shinzan","P1Y1 Ginga"],"France":["Farman F.222","Amiot 143","LeO 451","Bloch MB.162","SO.4050 Vautour IIB","Mirage IVA"],"Sweden":["Saab B 3C","Saab B 18A","Saab 18B","Saab 32B Lansen (bomber)"],"China":["H-5","H-6A","H-6D","H-6K","H-6N"],"Italy":["SM.81 Pipistrello","BR.20M Cicogna","SM.79 Sparviero","Cant Z.1007bis Alcione","SM.84","P.108B","Piaggio P.108A Artigliere"],"Israel":["B-17 Flying Fortress (Israeli service)","B-24 Liberator (Israeli service)"]};
