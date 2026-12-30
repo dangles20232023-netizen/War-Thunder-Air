@@ -872,11 +872,11 @@ function openOpsDetail(html){const d=$('opsdetail');if(d)d.innerHTML=html}
 
 
 
-let gameAudio=null,engineOsc=null,engineGain=null,engineFilter=null;
+let gameAudio=null,engineOsc=null,engineGain=null,engineFilter=null,windOsc=null,windGain=null,windFilter=null,rainOsc=null,rainGain=null;
 function startEngineAudio(){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  if(!gameAudio){gameAudio=new AC();engineOsc=gameAudio.createOscillator();engineFilter=gameAudio.createBiquadFilter();engineGain=gameAudio.createGain();engineOsc.type='sawtooth';engineFilter.type='lowpass';engineFilter.frequency.value=420;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(gameAudio.destination);engineGain.gain.value=0;engineOsc.start()}
+  if(!gameAudio){gameAudio=new AC();engineOsc=gameAudio.createOscillator();engineFilter=gameAudio.createBiquadFilter();engineGain=gameAudio.createGain();engineOsc.type='sawtooth';engineFilter.type='lowpass';engineFilter.frequency.value=420;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(gameAudio.destination);engineGain.gain.value=0;engineOsc.start();windOsc=gameAudio.createOscillator();windFilter=gameAudio.createBiquadFilter();windGain=gameAudio.createGain();windOsc.type='sawtooth';windOsc.frequency.value=58;windFilter.type='lowpass';windFilter.frequency.value=170;windOsc.connect(windFilter);windFilter.connect(windGain);windGain.connect(gameAudio.destination);windGain.gain.value=0;windOsc.start();rainOsc=gameAudio.createOscillator();rainGain=gameAudio.createGain();const rainFilter=gameAudio.createBiquadFilter();rainOsc.type='triangle';rainOsc.frequency.value=118;rainFilter.type='lowpass';rainFilter.frequency.value=260;rainOsc.connect(rainFilter);rainFilter.connect(rainGain);rainGain.connect(gameAudio.destination);rainGain.gain.value=0;rainOsc.start()}
   if(gameAudio.state==='suspended')gameAudio.resume();
  }catch(e){console.warn('Engine audio unavailable',e)}
 }
@@ -887,6 +887,8 @@ function updateEngineAudio(){
  engineGain.gain.setTargetAtTime(target,gameAudio.currentTime,.12);
  engineOsc.frequency.setTargetAtTime(34+throttle*58+speed*.055,gameAudio.currentTime,.12);
  if(engineFilter)engineFilter.frequency.setTargetAtTime(220+throttle*600,gameAudio.currentTime,.15);
+ const windLevel=enabled?(.0015+Math.min(1,speed/650)*.012)*volume:0;if(windGain)windGain.gain.setTargetAtTime(windLevel,gameAudio.currentTime,.2);if(windOsc)windOsc.frequency.setTargetAtTime(48+Math.min(speed,900)*.075,gameAudio.currentTime,.2);if(windFilter)windFilter.frequency.setTargetAtTime(110+Math.min(speed,900)*.22,gameAudio.currentTime,.2);
+ const rainLevel=enabled&&(weatherMode==='Rain'||weatherMode==='Storm')?.006*volume:0;if(rainGain)rainGain.gain.setTargetAtTime(rainLevel,gameAudio.currentTime,.35);
 }
 function startFlightReplay(entry){
  const route=Array.isArray(entry.route)?entry.route:[];
