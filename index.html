@@ -387,6 +387,7 @@ function buildAirfields(){
  const marking=new THREE.MeshStandardMaterial({color:0xe5e4d8,roughness:.8});
  const asphalt=new THREE.MeshStandardMaterial({color:0x343c3d,roughness:.92});
  const lampMat=new THREE.MeshStandardMaterial({color:0xe9d8a0,emissive:0x6b5425,emissiveIntensity:1.2});
+ const metalMat=new THREE.MeshStandardMaterial({color:0x596267,metalness:.62,roughness:.48});
  for(const [cx,cz] of airportCenters){
   const group=new THREE.Group();group.position.set(cx,0,cz);scene.add(group);
   const apron=new THREE.Mesh(new THREE.PlaneGeometry(900,720),concrete);apron.rotation.x=-Math.PI/2;apron.position.y=1;group.add(apron);
