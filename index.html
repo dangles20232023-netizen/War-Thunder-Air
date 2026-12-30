@@ -398,9 +398,16 @@ function buildAirfields(){
   for(let z=-600;z<=600;z+=90){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(5,42),marking);stripe.rotation.x=-Math.PI/2;stripe.position.set(0,3,z);group.add(stripe)}
   const taxi=new THREE.Mesh(new THREE.PlaneGeometry(620,58),concrete);taxi.rotation.x=-Math.PI/2;taxi.position.set(0,2,430);group.add(taxi);
   for(const side of [-1,1]){
-   const hangar=new THREE.Mesh(new THREE.BoxGeometry(210,86,155),new THREE.MeshStandardMaterial({color:0x727b7c,roughness:.88}));hangar.position.set(side*310,44,-235);group.add(hangar);
-   const roof=new THREE.Mesh(new THREE.BoxGeometry(225,12,170),new THREE.MeshStandardMaterial({color:0x424c51,roughness:.85}));roof.position.set(side*310,92,-235);group.add(roof);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(5,58,100),new THREE.MeshStandardMaterial({color:0x263238,roughness:.9}));door.position.set(side*310+(side<0?106:-106),32,-155);group.add(door);
+   // Open-front maintenance hangar with visible structure and equipment instead of a solid box.
+   const hangarMat=new THREE.MeshStandardMaterial({color:0x727b7c,roughness:.88}),insideMat=new THREE.MeshStandardMaterial({color:0x41494b,roughness:.94}),hangarX=side*310,hangarZ=-235;
+   const hangarFloor=new THREE.Mesh(new THREE.BoxGeometry(205,3,150),insideMat);hangarFloor.position.set(hangarX,3,hangarZ);group.add(hangarFloor);
+   for(const wallSide of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(8,82,150),hangarMat);wall.position.set(hangarX+wallSide*98,44,hangarZ);group.add(wall)}
+   const backWall=new THREE.Mesh(new THREE.BoxGeometry(205,82,8),hangarMat);backWall.position.set(hangarX,44,hangarZ-71);group.add(backWall);
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(225,12,170),new THREE.MeshStandardMaterial({color:0x424c51,roughness:.85}));roof.position.set(hangarX,92,hangarZ);group.add(roof);
+   for(let beam=-1;beam<=1;beam++){const girder=new THREE.Mesh(new THREE.BoxGeometry(4,5,158),metalMat);girder.position.set(hangarX+beam*68,85,hangarZ);group.add(girder)}
+   const door=new THREE.Mesh(new THREE.BoxGeometry(5,58,100),new THREE.MeshStandardMaterial({color:0x263238,roughness:.9}));door.position.set(hangarX+(side<0?106:-106),32,-155);group.add(door);
+   const toolCabinet=new THREE.Mesh(new THREE.BoxGeometry(24,42,14),insideMat);toolCabinet.position.set(hangarX-48,24,hangarZ-48);group.add(toolCabinet);
+   for(let lightZ of [-280,-220]){const strip=new THREE.Mesh(new THREE.BoxGeometry(48,1.5,5),new THREE.MeshStandardMaterial({color:0xffe7ba,emissive:0xffd28a,emissiveIntensity:.7}));strip.position.set(hangarX,85,lightZ);group.add(strip)}
   }
   const tower=new THREE.Mesh(new THREE.BoxGeometry(48,125,48),new THREE.MeshStandardMaterial({color:0x737f83,roughness:.8}));tower.position.set(-440,62,210);group.add(tower);
   const glass=new THREE.Mesh(new THREE.BoxGeometry(55,20,55),new THREE.MeshStandardMaterial({color:0x31576a,metalness:.2,roughness:.2}));glass.position.set(-440,122,210);group.add(glass);
@@ -459,9 +466,9 @@ function buildWorldMicroDetail(){
 }
 function buildCloudLayers(){
  const cloudMat=new THREE.MeshStandardMaterial({color:0xe5edf0,transparent:true,opacity:.3,roughness:1,depthWrite:false});
- for(let layer=0;layer<3;layer++)for(let i=0;i<7;i++){
+ for(let layer=0;layer<4;layer++)for(let i=0;i<9;i++){
   const g=new THREE.Group();g.position.set((Math.random()-.5)*26000,1800+layer*1750+Math.random()*380,(Math.random()-.5)*18000);
-  for(let k=0;k<7;k++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cloudMat);puff.scale.set(260+Math.random()*360,75+Math.random()*75,180+Math.random()*260);puff.position.set((Math.random()-.5)*420,(Math.random()-.5)*65,(Math.random()-.5)*280);g.add(puff)}
+  for(let k=0;k<10;k++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cloudMat);puff.scale.set(260+Math.random()*360,75+Math.random()*75,180+Math.random()*260);puff.position.set((Math.random()-.5)*420,(Math.random()-.5)*65,(Math.random()-.5)*280);g.add(puff)}
   scene.add(g);cloudLayers.push(g);
  }
 }
