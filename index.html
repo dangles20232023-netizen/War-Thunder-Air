@@ -373,12 +373,32 @@ function updateHangarPreviewCamera(){
  hangarPreviewCamera.lookAt(hangarPreviewTarget);hangarPreviewCamera.updateProjectionMatrix();
 }
 function installHangarDragControls(){
- if(!renderer||renderer.domElement.dataset.hangarDragReady)return;
- const canvas=renderer.domElement;canvas.dataset.hangarDragReady='1';canvas.style.cursor='grab';canvas.style.touchAction='none';
- canvas.addEventListener('pointerdown',e=>{if(active||flightReplay||!$('launchbox')||$('launchbox').style.display==='none')return;if(e.button!==0&&e.pointerType==='mouse')return;hangarDrag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault()});
- canvas.addEventListener('pointermove',e=>{if(!hangarDrag||hangarDrag.id!==e.pointerId)return;const dx=e.clientX-hangarDrag.x,dy=e.clientY-hangarDrag.y;hangarDrag.x=e.clientX;hangarDrag.y=e.clientY;hangarYaw-=dx*.008;hangarPitch=THREE.MathUtils.clamp(hangarPitch+dy*.006,-.12,1.05);updateHangarPreviewCamera()});
- const stop=()=>{hangarDrag=null;canvas.style.cursor='grab'};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
- canvas.addEventListener('wheel',e=>{if(active||flightReplay||!$('launchbox')||$('launchbox').style.display==='none')return;hangarDistance=THREE.MathUtils.clamp(hangarDistance+e.deltaY*.65,220,3200);updateHangarPreviewCamera();e.preventDefault()},{passive:false});
+ const surface=document.querySelector('.center');
+ if(!surface||surface.dataset.hangarDragReady)return;
+ // The hangar UI sits above the WebGL canvas, so listen on the visible preview area.
+ surface.dataset.hangarDragReady='1';surface.style.cursor='grab';surface.style.touchAction='none';
+ surface.addEventListener('pointerdown',e=>{
+  if(active||flightReplay||!$('launchbox')||$('launchbox').style.display==='none')return;
+  if(e.target.closest('.launch,button,select,input,textarea,a'))return;
+  if(e.button!==0&&e.pointerType==='mouse')return;
+  hangarDrag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  surface.setPointerCapture(e.pointerId);surface.style.cursor='grabbing';e.preventDefault();
+ });
+ surface.addEventListener('pointermove',e=>{
+  if(!hangarDrag||hangarDrag.id!==e.pointerId)return;
+  const dx=e.clientX-hangarDrag.x,dy=e.clientY-hangarDrag.y;
+  hangarDrag.x=e.clientX;hangarDrag.y=e.clientY;
+  hangarYaw-=dx*.008;
+  hangarPitch=THREE.MathUtils.clamp(hangarPitch+dy*.006,-.12,1.05);
+  updateHangarPreviewCamera();
+ });
+ const stop=()=>{hangarDrag=null;surface.style.cursor='grab'};
+ surface.addEventListener('pointerup',stop);surface.addEventListener('pointercancel',stop);surface.addEventListener('lostpointercapture',stop);
+ surface.addEventListener('wheel',e=>{
+  if(active||flightReplay||!$('launchbox')||$('launchbox').style.display==='none'||e.target.closest('.launch'))return;
+  hangarDistance=THREE.MathUtils.clamp(hangarDistance+e.deltaY*.65,220,3200);
+  updateHangarPreviewCamera();e.preventDefault();
+ },{passive:false});
 }
 function updateHangarAircraftPreview(){
  if(!renderer||!planes[selected])return;
