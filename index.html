@@ -712,6 +712,7 @@ function buildAircraft(color=0x87969a,aircraft=planes[selected]){
  if(has(/D\.520/))Object.assign(q,{span:102,chord:48,sweep:6,tip:.48,body:8,bodyLen:125,nose:9,canopy:9,canopyLen:1.4,tailSpan:27});
  if(has(/Ki-84/))Object.assign(q,{span:108,chord:47,sweep:6,tip:.48,body:8,bodyLen:132,nose:10,radial:true,canopy:10,canopyLen:1.5,tailSpan:29});
  if(has(/J2M/))Object.assign(q,{span:105,chord:50,sweep:8,tip:.5,body:9,bodyLen:132,nose:12,radial:true,canopy:9,canopyLen:1.35,tailSpan:28});
+ p.airframeGeometry={span:q.span,chord:q.chord,sweep:q.sweep,engines:q.engines,tailSpan:q.tailSpan,tailCount:q.tailCount,canards:q.canards,variableSweep:q.variableSweep,bodyLen:q.bodyLen};
  const scale=(p.modelScale||1);
  // ---- Airframe mesh: lofted fuselage and airfoil surfaces, painted with vertex colours ----
  const skinName=wtaCosmetics.skin||'Service standard',tailCode=wtaCosmetics.tailCode||'WTA';
@@ -852,15 +853,28 @@ function applySectionHit(local,impact){const half=player.userData.wingHalfSpan||
  else{airframeSections[zone]=Math.max(0,airframeSections[zone]-impact*(zone==='nose'||zone==='fuselage'?8:12));if(zone==='nose'&&airframeSections[zone]<=0)detachAircraftPart(cs.fuselageNose,local,label,zone);if(zone==='fuselage'&&airframeSections[zone]<=0)detachAircraftPart(cs.fuselageCenter,local,label,zone);if(zone==='rearFuselage'&&airframeSections[zone]<=0)detachAircraftPart(cs.fuselageRear,local,label,zone);if(zone==='tailplane'&&airframeSections[zone]<=0)detachAircraftPart(cs.elevator,local,label,zone);if(zone==='gear'&&airframeSections[zone]<=0){for(const k of ['gearL','gearR','gearN'])if(cs[k])detachAircraftPart(cs[k],local,label+' '+k,zone+'_'+k)}if(zone==='leftEngine'||zone==='rightEngine'){aircraftSystems.engine=Math.max(0,aircraftSystems.engine-impact*5);engineCondition=Math.min(engineCondition,aircraftSystems.engine);if(airframeSections[zone]<=0)detachEngineSection(zone==='leftEngine'?'left':'right',local)}if(zone==='nose')aircraftSystems.avionics=Math.max(0,aircraftSystems.avionics-impact*2);if(zone==='fuselage'||zone==='rearFuselage')aircraftSystems.airframe=Math.max(0,aircraftSystems.airframe-impact*3);if(zone==='tailplane'){aircraftSystems.controls=Math.max(0,aircraftSystems.controls-impact*4)}}
  recordFlightEvent('Aircraft section hit: '+zone);if(airframeSections[zone]<=0&&!airframeDetached[zone])notice(label+' STRUCTURE CRITICAL');else if(airframeSections[zone]>0)notice(label+' DAMAGED')}
 function getAirframeProfile(ac){
- const n=(ac.name||'').toLowerCase(),role=(ac.role||'').toLowerCase(),model=(ac.modelProfile||'').toLowerCase();
- // Aircraft profiles tune stability and control response only. They do not grant a fixed amount of lift after damage.
- if(n.includes('b-29')||n.includes('b-50')||n.includes('tu-4'))return {name:'heavy-bomber',asymmetry:1.55,spinSensitivity:1.45,controlReserve:.28,structuralTolerance:.72,engineOutPenalty:.34};
- if(n.includes('f-15'))return {name:'f-15',asymmetry:.52,spinSensitivity:.48,controlReserve:1.35,structuralTolerance:1.12,engineOutPenalty:.16};
- if(/heavy-bomber|bomber/.test(model+' '+role))return {name:'bomber',asymmetry:1.3,spinSensitivity:1.28,controlReserve:.42,structuralTolerance:.82,engineOutPenalty:.28};
- if(/twin|heavy/.test(model)||/twin|heavy fighter/.test(role))return {name:'twin-engine',asymmetry:.88,spinSensitivity:.82,controlReserve:.82,structuralTolerance:1,engineOutPenalty:.2};
- if(/fighter|interceptor|air superiority/.test(role))return {name:'fighter',asymmetry:1,spinSensitivity:1,controlReserve:1,structuralTolerance:1,engineOutPenalty:.18};
- if(/attack|strike/.test(role))return {name:'attack',asymmetry:1.08,spinSensitivity:1.12,controlReserve:.78,structuralTolerance:1.05,engineOutPenalty:.24};
- return {name:'general',asymmetry:1,spinSensitivity:1,controlReserve:.8,structuralTolerance:1,engineOutPenalty:.22};
+ const g=ac.airframeGeometry||{};
+ const role=(ac.role||'').toLowerCase();
+ const span=Math.max(60,Number(g.span)||105),chord=Math.max(25,Number(g.chord)||48);
+ const aspect=span/chord,sweep=THREE.MathUtils.clamp(Number(g.sweep)||0,0,60);
+ const engines=Math.max(1,Number(g.engines)||1),tailCount=Math.max(1,Number(g.tailCount)||1);
+ const bomber=/bomber/.test(role)||span>135;
+ const attack=/attack|strike|fighter-bomber/.test(role);
+ const fighter=/fighter|interceptor|air superiority/.test(role);
+ // Derive each aircraft's response from its own modeled wing proportions, sweep, engine layout and role.
+ const aspectFactor=THREE.MathUtils.clamp(1.15-(aspect-2.0)*.075,.72,1.28);
+ const sweepFactor=1+sweep/115;
+ const twinEngineFactor=engines>1?.92:1.04;
+ const controlReserve=THREE.MathUtils.clamp((fighter?1.04:attack?.82:bomber?.48:.78)*(1+(tailCount-1)*.08)*(1+(engines-1)*.035),.3,1.35);
+ return {
+  name:bomber?'bomber':attack?'attack':fighter?'fighter':'general',
+  asymmetry:THREE.MathUtils.clamp(aspectFactor*sweepFactor*twinEngineFactor,.62,1.65),
+  spinSensitivity:THREE.MathUtils.clamp((bomber?1.28:attack?1.12:fighter?1:.9)*aspectFactor*(1+sweep/180),.48,1.6),
+  controlReserve,
+  structuralTolerance:THREE.MathUtils.clamp((bomber?.82:attack?1.04:1)*(1+(chord/span)*.35),.72,1.2),
+  engineOutPenalty:engines>1?.16:.24,
+  aspect,sweep,engines
+ };
 }
 function computeAirframeAerodynamics(ac,baseStallSpeed){
  const profile=getAirframeProfile(ac);
