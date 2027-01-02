@@ -1415,11 +1415,21 @@ function completeCampaignStage(){
  wtaCampaign.stage++;wtaCampaign.bestStage=Math.max(wtaCampaign.bestStage,wtaCampaign.stage);wtaCampaign.progress[wtaCampaign.track]={stage:wtaCampaign.stage,completed:wtaCampaign.completed,bestStage:wtaCampaign.bestStage};writeStore(WTA_STORE.campaign,wtaCampaign);
 }
 
-init();
-window.__wtaModuleReady=true;
-window.__wtaLaunchSortie=launchSortie;
-if(window.__wtaSpawnPending){window.__wtaSpawnPending=false;launchSortie();}
-if(renderer){const q=wtaSettings.quality||'High';renderer.setPixelRatio(q==='Low'?1:q==='Medium'?Math.min(devicePixelRatio,1.25):q==='Ultra'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}$('radar').style.display=wtaSettings.showRadar===false?'none':'block';$('touchhelp').style.display=wtaSettings.showHints===false?'none':'block';
-syncAircraftEquipmentUI();
+try{
+ init();
+ window.__wtaModuleReady=true;
+ window.__wtaLaunchSortie=launchSortie;
+ if(window.__wtaSpawnPending){window.__wtaSpawnPending=false;launchSortie();}
+ if(renderer){const q=wtaSettings.quality||'High';renderer.setPixelRatio(q==='Low'?1:q==='Medium'?Math.min(devicePixelRatio,1.25):q==='Ultra'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}
+ $('radar').style.display=wtaSettings.showRadar===false?'none':'block';
+ $('touchhelp').style.display=wtaSettings.showHints===false?'none':'block';
+ syncAircraftEquipmentUI();
+}catch(err){
+ console.error('Game initialization failed:',err);
+ window.__wtaModuleReady=false;
+ const title=$('lefttitle'),box=$('leftcontent');
+ if(title)title.textContent='Game could not start';
+ if(box)box.innerHTML='<p style="color:#ffd18a;padding:12px">The game could not initialize its 3D scene. Check WebGL support and reload the page. If the problem continues, try a browser with hardware acceleration enabled.</p>';
+}
 </script>
 </body></html>
