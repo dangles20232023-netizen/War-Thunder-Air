@@ -989,7 +989,7 @@ function launchSortie(){
   const guided=canCarryGuidedWeapons(aircraft);
   // Keep guided equipment unavailable on aircraft profiles without a guided-weapons fit.
   const researchedMissiles=wtaWeaponResearch.has('early_guided')||wtaWeaponResearch.has('modern_guided');missileCount=!guided||!researchedMissiles||!['missiles','balanced'].includes($('ordnance').value)?0:($('ordnance').value==='missiles'?4:2);
-  active=false;paused=false;fuel=+$('fuelload').value;gunBelt=$('gunbelt').value;ammo=aircraftAmmoCapacity(aircraft)+(gunPodCatalog.find(x=>x.id===$('gunpod').value&&wtaGunPodResearch.has(x.id))?.ammo||0);flares=guided?12:0;sortieMissileLoad=missileCount;sortieFlareLoad=flares;loadAircraftCondition();serviceCompleted=false;airfieldServiceTimer=0;engineRunning=true;carrierLaunchRecorded=false;const takeoffMission=/runway takeoff|carrier takeoff/.test(mission.toLowerCase());const groundSpawn=takeoffMission||selectedSpawn==='Main runway'||selectedSpawn==='Carrier deck';throttle=groundSpawn?0:.65;speed=groundSpawn?0:(aircraft.era==='WWII'?150:260);gear=groundSpawn;if(mission.toLowerCase().includes('emergency landing')){fuel=35;applyAircraftDamage(12);aircraftSystems.engine=Math.min(aircraftSystems.engine,65);aircraftSystems.fuel=Math.min(aircraftSystems.fuel,55);notice('EMERGENCY SCENARIO — SYSTEMS DEGRADED, RETURN TO BASE')}
+  active=false;paused=false;previousMachState=false;contrailClock=0;for(const p of atmosphericTrail){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose()}atmosphericTrail=[];fuel=+$('fuelload').value;gunBelt=$('gunbelt').value;ammo=aircraftAmmoCapacity(aircraft)+(gunPodCatalog.find(x=>x.id===$('gunpod').value&&wtaGunPodResearch.has(x.id))?.ammo||0);flares=guided?12:0;sortieMissileLoad=missileCount;sortieFlareLoad=flares;loadAircraftCondition();serviceCompleted=false;airfieldServiceTimer=0;engineRunning=true;carrierLaunchRecorded=false;const takeoffMission=/runway takeoff|carrier takeoff/.test(mission.toLowerCase());const groundSpawn=takeoffMission||selectedSpawn==='Main runway'||selectedSpawn==='Carrier deck';throttle=groundSpawn?0:.65;speed=groundSpawn?0:(aircraft.era==='WWII'?150:260);gear=groundSpawn;if(mission.toLowerCase().includes('emergency landing')){fuel=35;applyAircraftDamage(12);aircraftSystems.engine=Math.min(aircraftSystems.engine,65);aircraftSystems.fuel=Math.min(aircraftSystems.fuel,55);notice('EMERGENCY SCENARIO — SYSTEMS DEGRADED, RETURN TO BASE')}
   roll=pitch=yaw=0;heading=0;matchTime=0;score=0;missionComplete=false;structuralStress=0;wingDetached=false;lastWorldImpactAt=-10;gear=groundSpawn;flaps=0;flapPosition=0;engineTemp=70;autopilot=false;
   bullets.forEach(o=>scene.remove(o.mesh));bullets=[];
   missiles.forEach(o=>scene.remove(o.mesh));missiles=[];
@@ -1044,10 +1044,10 @@ function cycleCamera(){if(mode==='Simulator Battles'){cameraMode='cockpit';notic
 function toggleGear(){if(aircraftSystems.hydraulics<12){notice('HYDRAULICS FAILED — LANDING GEAR LOCKED');return}gear=!gear;notice('LANDING GEAR '+(gear?'EXTENDED':'RETRACTED'))}function toggleFlaps(){if(aircraftSystems.hydraulics<15){notice('HYDRAULICS FAILED — FLAPS LOCKED');return}flaps=flaps?0:1;notice('FLAPS '+(flaps?'EXTENDED':'RETRACTED'))}
 function useFlares(){if(flares>0){flares=Math.max(0,flares-2);for(const m of missiles)if(m.hostile){m.decoy=true;m.life=Math.min(m.life,2.4)}notice('COUNTERMEASURES RELEASED')}else notice('NO COUNTERMEASURES LEFT')}
 function aircraftAmmoCapacity(ac){const match=String(ac?.guns||'').match(/(\d+)\s*[×x]/i);const count=match?Number(match[1]):1;return THREE.MathUtils.clamp(count*(ac?.era==='WWII'?140:105),100,900)}
-function shoot(){if(ammo<=0)return;let now=performance.now();if(now-lastShot<100)return;lastShot=now;ammo--;const pod=gunPodCatalog.find(x=>x.id===$('gunpod')?.value&&wtaGunPodResearch.has(x.id)),beltDamage=(gunBelt==='air'?28:gunBelt==='ground'?16:gunBelt==='stealth'?19:22)*(pod?.damage||1)*(wingEquipmentLost.left&&wingEquipmentLost.right?.55:wingEquipmentLost.left||wingEquipmentLost.right?.78:1);let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Group(),core=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,6),new THREE.MeshBasicMaterial({color:0xffe5a3})),streak=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,34,6),new THREE.MeshBasicMaterial({color:gunBelt==='stealth'?0xb7c6d1:0xffc45b,transparent:true,opacity:.88}));streak.rotation.x=Math.PI/2;streak.position.z=17;mesh.add(core,streak);mesh.position.copy(player.position).add(dir.clone().multiplyScalar(95));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);scene.add(mesh);bullets.push({mesh,dir,velocity:dir.clone().multiplyScalar((planes[selected].era==='WWII'?1050:1550)+speed*pace),gravity:gunBelt==='stealth'?7.5:9.81,damage:beltDamage,life:2.2,friend:false,tracer:true})}
+function shoot(){if(ammo<=0)return;let now=performance.now();if(now-lastShot<100)return;lastShot=now;playGunSound(/cannon|30mm|37mm|40mm|50mm|75mm|100mm|105mm|120mm|125mm/i.test(String(planes[selected]?.guns||''))?'cannon':'gun');ammo--;const pod=gunPodCatalog.find(x=>x.id===$('gunpod')?.value&&wtaGunPodResearch.has(x.id)),beltDamage=(gunBelt==='air'?28:gunBelt==='ground'?16:gunBelt==='stealth'?19:22)*(pod?.damage||1)*(wingEquipmentLost.left&&wingEquipmentLost.right?.55:wingEquipmentLost.left||wingEquipmentLost.right?.78:1);let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Group(),core=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,6),new THREE.MeshBasicMaterial({color:0xffe5a3})),streak=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,34,6),new THREE.MeshBasicMaterial({color:gunBelt==='stealth'?0xb7c6d1:0xffc45b,transparent:true,opacity:.88}));streak.rotation.x=Math.PI/2;streak.position.z=17;mesh.add(core,streak);mesh.position.copy(player.position).add(dir.clone().multiplyScalar(95));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);scene.add(mesh);bullets.push({mesh,dir,velocity:dir.clone().multiplyScalar((planes[selected].era==='WWII'?1050:1550)+speed*pace),gravity:gunBelt==='stealth'?7.5:9.81,damage:beltDamage,life:2.2,friend:false,tracer:true})}
 function fireMissile(){if(!wtaWeaponResearch.has('early_guided')&&!wtaWeaponResearch.has('modern_guided')){notice('RESEARCH GUIDED WEAPONS FIRST');return}if(!['missiles','balanced'].includes($('ordnance').value)){notice('GUIDED WEAPONS NOT SELECTED IN LOADOUT');return}if(!canCarryGuidedWeapons(planes[selected])){notice('NO GUIDED WEAPON FIT FOR THIS AIRCRAFT');return}if(missileCount<=0){notice('NO MISSILES REMAINING');return}let now=performance.now();if(now-lastMissile<1200)return;lastMissile=now;missileCount--;let dir=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);let mesh=new THREE.Mesh(new THREE.ConeGeometry(5,36,8),new THREE.MeshStandardMaterial({color:0xb7c0c2,metalness:.6}));mesh.position.copy(player.position).add(dir.clone().multiplyScalar(90));mesh.quaternion.copy(player.quaternion);scene.add(mesh);missiles.push({mesh,dir,life:9,target:nearestEnemy()});notice('MISSILE AWAY')}
 let wingDebris=[];let missileWarningAt=0;function playMissileWarning(){if(matchTime-missileWarningAt<.72)return;missileWarningAt=matchTime;try{if(!gameAudio)return;const o=gameAudio.createOscillator(),g=gameAudio.createGain();o.type='square';o.frequency.value=880;g.gain.setValueAtTime(.0001,gameAudio.currentTime);g.gain.exponentialRampToValueAtTime(.035,gameAudio.currentTime+.025);g.gain.exponentialRampToValueAtTime(.0001,gameAudio.currentTime+.19);o.connect(g);g.connect(gameAudio.destination);o.start();o.stop(gameAudio.currentTime+.2)}catch(e){}}function spawnHostileMissile(enemy){const dir=player.position.clone().sub(enemy.mesh.position).normalize(),mesh=new THREE.Mesh(new THREE.ConeGeometry(4,28,7),new THREE.MeshStandardMaterial({color:0xb7c0c2,metalness:.55,roughness:.5}));mesh.position.copy(enemy.mesh.position).addScaledVector(dir,75);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);scene.add(mesh);missiles.push({mesh,dir,life:7,target:null,hostile:true});playMissileWarning();notice('MISSILE WARNING — BREAK AND RELEASE COUNTERMEASURES')}function nearestEnemy(){let best=null,d=4000+(wtaCrew?.awareness||0)*350+aircraftModBonus(planes[selected].name).radar;for(let e of enemies){if(e.health<=0)continue;let x=e.mesh.position.distanceTo(player.position);if(x<d){d=x;best=e}}return best}
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);try{if(active&&!paused)update(dt);if(flightReplay&&flightReplay.playing)updateFlightReplay(dt);updateEngineAudio();if(!active&&!flightReplay&&hangarPreviewScene&&hangarPreviewAircraft)renderer.render(hangarPreviewScene,hangarPreviewCamera);else renderer.render(scene,camera)}catch(err){console.error('Flight loop error:',err);active=false;paused=true;const n=$('notice');if(n){n.textContent='FLIGHT PAUSED — '+(err?.message||'UPDATE ERROR');n.style.display='block'}const p=$('pause');if(p)p.style.display='block'}}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);try{if(active&&!paused){update(dt);updateAtmosphericEffects(dt)}if(flightReplay&&flightReplay.playing)updateFlightReplay(dt);updateEngineAudio();if(!active&&!flightReplay&&hangarPreviewScene&&hangarPreviewAircraft)renderer.render(hangarPreviewScene,hangarPreviewCamera);else renderer.render(scene,camera)}catch(err){console.error('Flight loop error:',err);active=false;paused=true;const n=$('notice');if(n){n.textContent='FLIGHT PAUSED — '+(err?.message||'UPDATE ERROR');n.style.display='block'}const p=$('pause');if(p)p.style.display='block'}}
 let pitchRate=0,rollRate=0,yawRate=0,grounded=false,groundHeight=20,camUp=null;
 let pace=.85,speedStreaks=null;
 const AIRBORNE_PACE=3.0,AI_PACE=1.7;
@@ -1353,12 +1353,33 @@ function openOpsDetail(html){const d=$('opsdetail');if(d)d.innerHTML=html}
 
 
 let gameAudio=null,engineOsc=null,engineGain=null,engineFilter=null,windOsc=null,windGain=null,windFilter=null,rainOsc=null,rainGain=null;
+let lastGunAudioAt=0,contrailClock=0,atmosphericTrail=[],previousMachState=false;
 function startEngineAudio(){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   if(!gameAudio){gameAudio=new AC();engineOsc=gameAudio.createOscillator();engineFilter=gameAudio.createBiquadFilter();engineGain=gameAudio.createGain();engineOsc.type='sawtooth';engineFilter.type='lowpass';engineFilter.frequency.value=420;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(gameAudio.destination);engineGain.gain.value=0;engineOsc.start();windOsc=gameAudio.createOscillator();windFilter=gameAudio.createBiquadFilter();windGain=gameAudio.createGain();windOsc.type='sawtooth';windOsc.frequency.value=58;windFilter.type='lowpass';windFilter.frequency.value=170;windOsc.connect(windFilter);windFilter.connect(windGain);windGain.connect(gameAudio.destination);windGain.gain.value=0;windOsc.start();rainOsc=gameAudio.createOscillator();rainGain=gameAudio.createGain();const rainFilter=gameAudio.createBiquadFilter();rainOsc.type='triangle';rainOsc.frequency.value=118;rainFilter.type='lowpass';rainFilter.frequency.value=260;rainOsc.connect(rainFilter);rainFilter.connect(rainGain);rainGain.connect(gameAudio.destination);rainGain.gain.value=0;rainOsc.start()}
   if(gameAudio.state==='suspended')gameAudio.resume();
  }catch(e){console.warn('Engine audio unavailable',e)}
+}
+function playGunSound(kind='gun'){
+ if(!gameAudio||gameAudio.state!=='running')return;
+ const now=gameAudio.currentTime,volume=(wtaSettings?.volume??70)/100;
+ const isHeavy=kind==='cannon',duration=isHeavy?.19:.105;
+ try{
+  const length=Math.floor(gameAudio.sampleRate*duration),buffer=gameAudio.createBuffer(1,length,gameAudio.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++){const fade=Math.pow(1-i/length,isHeavy?2.1:3.4);data[i]=(Math.random()*2-1)*fade*(.72+.28*Math.sin(i*.17))}
+  const noise=gameAudio.createBufferSource();noise.buffer=buffer;
+  const filter=gameAudio.createBiquadFilter();filter.type='bandpass';filter.frequency.value=isHeavy?680:1450;filter.Q.value=.72;
+  const gain=gameAudio.createGain();gain.gain.setValueAtTime((isHeavy?.19:.105)*volume,now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  noise.connect(filter);filter.connect(gain);gain.connect(gameAudio.destination);noise.start(now);noise.stop(now+duration);
+  const thump=gameAudio.createOscillator(),low=gameAudio.createGain();thump.type='sine';thump.frequency.setValueAtTime(isHeavy?105:155,now);thump.frequency.exponentialRampToValueAtTime(48,now+.075);
+  low.gain.setValueAtTime((isHeavy?.11:.055)*volume,now);low.gain.exponentialRampToValueAtTime(.0001,now+.085);thump.connect(low);low.connect(gameAudio.destination);thump.start(now);thump.stop(now+.09);
+ }catch(e){console.warn('Gun audio unavailable',e)}
+}
+function playSonicBoom(){
+ if(!gameAudio||gameAudio.state!=='running')return;
+ const now=gameAudio.currentTime,volume=(wtaSettings?.volume??70)/100;
+ try{const osc=gameAudio.createOscillator(),gain=gameAudio.createGain(),filter=gameAudio.createBiquadFilter();osc.type='sawtooth';osc.frequency.setValueAtTime(72,now);osc.frequency.exponentialRampToValueAtTime(28,now+.48);filter.type='lowpass';filter.frequency.value=190;gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.16*volume,now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+.52);osc.connect(filter);filter.connect(gain);gain.connect(gameAudio.destination);osc.start(now);osc.stop(now+.54)}catch(e){console.warn('Sonic boom audio unavailable',e)}
 }
 function updateEngineAudio(){
  if(!gameAudio||!engineOsc||!engineGain)return;
@@ -1536,6 +1557,33 @@ function applyTimeOfDay(){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
   starField=new THREE.Points(geo,new THREE.PointsMaterial({color:0xe5efff,size:7,transparent:true,opacity:.9,depthWrite:false}));scene.add(starField);
  }
+}
+function updateAtmosphericEffects(dt){
+ if(!active||!player||!scene)return;
+ const ac=planes[selected],machLimit=ac?.era==='WWII'?343:ac?.era==='Early jet'?330:295;
+ const mach=speed/Math.max(1,machLimit-Math.max(0,altitude-11000)*.0015);
+ const supersonic=mach>=1;
+ if(supersonic&&!previousMachState)playSonicBoom();
+ previousMachState=supersonic;
+ const highAltitude=altitude>7200&&speed>190;
+ const highLoad=altitude>1800&&speed>260&&Math.abs(gforce||1)>5.2;
+ contrailClock+=dt;
+ if((highAltitude||highLoad)&&contrailClock>.075){
+  contrailClock=0;
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(player.quaternion),back=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
+  const spread=(ac?.airframeGeometry?.span||100)*.34;
+  for(const side of [-1,1]){
+   const puff=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshBasicMaterial({color:0xe8f2f5,transparent:true,opacity:highAltitude?.22:.13,depthWrite:false}));
+   puff.position.copy(player.position).addScaledVector(right,side*spread).addScaledVector(back,32+Math.random()*18);
+   const size=highAltitude?8+Math.random()*7:4+Math.random()*5;puff.scale.set(size,size*.55,size);
+   scene.add(puff);atmosphericTrail.push({mesh:puff,life:highAltitude?2.8:1.15,max:highAltitude?2.8:1.15});
+  }
+ }
+ for(let i=atmosphericTrail.length-1;i>=0;i--){
+  const p=atmosphericTrail[i];p.life-=dt;p.mesh.material.opacity=(p.life/p.max)*(highAltitude?.22:.13);p.mesh.scale.multiplyScalar(1+dt*.22);
+  if(p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();atmosphericTrail.splice(i,1)}
+ }
+ if(atmosphericTrail.length>180){const old=atmosphericTrail.shift();scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose()}
 }
 function updateWeather(dt){
  if(!player)return;
