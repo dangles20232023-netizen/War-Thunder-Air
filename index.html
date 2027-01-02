@@ -851,22 +851,33 @@ function applySectionHit(local,impact){const half=player.userData.wingHalfSpan||
  if(zone==='leftWing'||zone==='rightWing'){const side=zone==='leftWing'?'L':'R',key=zone==='leftWing'?'left':'right';if(Math.abs(x)>half*.78){if(!wingTipDetached[key]){wingTipHealth[key]=Math.max(0,wingTipHealth[key]-impact*22);if(wingTipHealth[key]<=0){wingTipDetached[key]=true;wingEquipmentLost[key]=true;const tip=cs['wingTip'+side];if(tip){tip.updateWorldMatrix(true,false);const debris=tip.clone(true);debris.position.setFromMatrixPosition(tip.matrixWorld);debris.quaternion.setFromRotationMatrix(tip.matrixWorld);debris.scale.copy(tip.getWorldScale(new THREE.Vector3()));scene.add(debris);tip.parent.remove(tip);wingDebris.push({mesh:debris,velocity:new THREE.Vector3(x<0?-1:1,.2,.05).applyQuaternion(player.quaternion).multiplyScalar(75+speed*.12),life:9})}recordFlightEvent(key.toUpperCase()+' WINGTIP DETACHED');notice(key.toUpperCase()+' WINGTIP LOST — LIFT AND CONTROL IMBALANCE');}}}else if(!airframeDetached[zone]){airframeSections[zone]=Math.max(0,airframeSections[zone]-impact*13);wingSectionHealth[key]=airframeSections[zone];if(airframeSections[zone]<=0)detachAircraftPart(cs['wing'+side],local,label,zone)}}
  else{airframeSections[zone]=Math.max(0,airframeSections[zone]-impact*(zone==='nose'||zone==='fuselage'?8:12));if(zone==='nose'&&airframeSections[zone]<=0)detachAircraftPart(cs.fuselageNose,local,label,zone);if(zone==='fuselage'&&airframeSections[zone]<=0)detachAircraftPart(cs.fuselageCenter,local,label,zone);if(zone==='rearFuselage'&&airframeSections[zone]<=0)detachAircraftPart(cs.fuselageRear,local,label,zone);if(zone==='tailplane'&&airframeSections[zone]<=0)detachAircraftPart(cs.elevator,local,label,zone);if(zone==='gear'&&airframeSections[zone]<=0){for(const k of ['gearL','gearR','gearN'])if(cs[k])detachAircraftPart(cs[k],local,label+' '+k,zone+'_'+k)}if(zone==='leftEngine'||zone==='rightEngine'){aircraftSystems.engine=Math.max(0,aircraftSystems.engine-impact*5);engineCondition=Math.min(engineCondition,aircraftSystems.engine);if(airframeSections[zone]<=0)detachEngineSection(zone==='leftEngine'?'left':'right',local)}if(zone==='nose')aircraftSystems.avionics=Math.max(0,aircraftSystems.avionics-impact*2);if(zone==='fuselage'||zone==='rearFuselage')aircraftSystems.airframe=Math.max(0,aircraftSystems.airframe-impact*3);if(zone==='tailplane'){aircraftSystems.controls=Math.max(0,aircraftSystems.controls-impact*4)}}
  recordFlightEvent('Aircraft section hit: '+zone);if(airframeSections[zone]<=0&&!airframeDetached[zone])notice(label+' STRUCTURE CRITICAL');else if(airframeSections[zone]>0)notice(label+' DAMAGED')}
+function getAirframeProfile(ac){
+ const n=(ac.name||'').toLowerCase(),role=(ac.role||'').toLowerCase(),model=(ac.modelProfile||'').toLowerCase();
+ // Per-aircraft handling presets are intentionally gameplay approximations, not flight-certification data.
+ if(n.includes('b-29')||n.includes('b-50')||n.includes('tu-4'))return {name:'heavy-bomber',wingLossLift:.30,asymmetry:1.55,spinSensitivity:1.45,controlReserve:.28,structuralTolerance:.72,engineOutPenalty:.34};
+ if(n.includes('f-15'))return {name:'f-15',wingLossLift:.67,asymmetry:.52,spinSensitivity:.48,controlReserve:1.35,structuralTolerance:1.12,engineOutPenalty:.16};
+ if(/heavy-bomber|bomber/.test(model+' '+role))return {name:'bomber',wingLossLift:.38,asymmetry:1.3,spinSensitivity:1.28,controlReserve:.42,structuralTolerance:.82,engineOutPenalty:.28};
+ if(/twin|heavy/.test(model)||/twin|heavy fighter/.test(role))return {name:'twin-engine',wingLossLift:.52,asymmetry:.88,spinSensitivity:.82,controlReserve:.82,structuralTolerance:1,engineOutPenalty:.2};
+ if(/fighter|interceptor|air superiority/.test(role))return {name:'fighter',wingLossLift:.48,asymmetry:1,spinSensitivity:1,controlReserve:1,structuralTolerance:1,engineOutPenalty:.18};
+ if(/attack|strike/.test(role))return {name:'attack',wingLossLift:.43,asymmetry:1.08,spinSensitivity:1.12,controlReserve:.78,structuralTolerance:1.05,engineOutPenalty:.24};
+ return {name:'general',wingLossLift:.45,asymmetry:1,spinSensitivity:1,controlReserve:.8,structuralTolerance:1,engineOutPenalty:.22};
+}
 function computeAirframeAerodynamics(ac,stallSpeed){
- const leftLost=airframeDetached.leftWing?1:wingTipDetached.left?.10:0;
+ const profile=getAirframeProfile(ac);\n const leftLost=airframeDetached.leftWing?1:wingTipDetached.left?.10:0;
  const rightLost=airframeDetached.rightWing?1:wingTipDetached.right?.10:0;
  const leftHealth=THREE.MathUtils.clamp((airframeSections.leftWing??100)/100,0,1);
  const rightHealth=THREE.MathUtils.clamp((airframeSections.rightWing??100)/100,0,1);
  const leftArea=Math.max(0,1-leftLost-(1-leftHealth)*.48-(wingTipDetached.left?0:(1-(wingTipHealth.left??100)/100)*.10)),rightArea=Math.max(0,1-rightLost-(1-rightHealth)*.48-(wingTipDetached.right?0:(1-(wingTipHealth.right??100)/100)*.10));
- const avgArea=(leftArea+rightArea)*.5,imbalance=rightArea-leftArea;
+ const avgArea=(leftArea+rightArea)*.5,imbalance=rightArea-leftArea;\n const wingLoss=airframeDetached.leftWing||airframeDetached.rightWing;\n const wingLossLift=wingLoss?profile.wingLossLift:1; 
  const fullWingLoss=airframeDetached.leftWing||airframeDetached.rightWing;
  const tipLoss=wingTipDetached.left||wingTipDetached.right;
  const tailLoss=airframeDetached.tailplane||airframeDetached.fin;
  const noseLoss=airframeDetached.nose,fuselageLoss=airframeDetached.fuselage||airframeDetached.rearFuselage;
- const lift=THREE.MathUtils.clamp(avgArea*(tailLoss?.72:1)*(fuselageLoss?.78:1),.08,1);
- const damageDrag=(Math.abs(imbalance)*.16+(1-avgArea)*.055+(tailLoss?.12:0)+(fuselageLoss?.18:0)+(noseLoss?.025:0));
+ const lift=THREE.MathUtils.clamp(avgArea*wingLossLift*(tailLoss?.72:1)*(fuselageLoss?.78:1),.05,1);
+ const damageDrag=(Math.abs(imbalance)*.16*profile.asymmetry+(1-avgArea)*.055+(tailLoss?.12:0)+(fuselageLoss?.18:0)+(noseLoss?.025:0));
  const controlLoss=THREE.MathUtils.clamp(aircraftSystems.controls/100,.18,1);
- const rollBias=imbalance*(ac.era==='WWII'?.95:1.25)*(speedSafeRatio(stallSpeed));
- const yawBias=imbalance*(ac.era==='WWII'?.22:.34)*speedSafeRatio(stallSpeed)+(tailLoss?.12:0);
+ const rollBias=imbalance*(ac.era==='WWII'?.95:1.25)*profile.asymmetry*(speedSafeRatio(stallSpeed));
+ const yawBias=imbalance*(ac.era==='WWII'?.22:.34)*profile.asymmetry*speedSafeRatio(stallSpeed)+(tailLoss?.12:0);
  const speedRatio=speed/Math.max(stallSpeed,1);
  const lowSpeedRisk=THREE.MathUtils.clamp((1.2-speedRatio)/.55,0,1);
  const stability=/bomber/i.test(ac.role)?.55:/fighter|interceptor/i.test(ac.role)?1.12:.86;
@@ -1000,7 +1011,7 @@ const gLimit=heavy?3:6.6+(wtaCrew?.gTolerance||0)*.3;
 const authority=THREE.MathUtils.clamp((speed-stallSpeedFor(ac)*.35)/(stallSpeedFor(ac)*1.15),0,1);
 const agility=THREE.MathUtils.clamp(responsiveness,.15,1.4)*(mode==='Arcade Battles'?.95:1);
 const pitchLimit=Math.min(THREE.MathUtils.clamp(Math.PI*2/turnSeconds*1.45,.35,1.25)*agility,(gLimit-1)*9.81/Math.max(speed,40))*authority*THREE.MathUtils.clamp(aeroDamage.lift,.12,1);
-const rollLimit=(ac.era==='WWII'?2.0:ac.era==='Early jet'?2.55:3.55)*turnQuality*agility*Math.max(authority,.2)*(heavy?.45:1);
+const rollLimit=(ac.era==='WWII'?2.0:ac.era==='Early jet'?2.55:3.55)*turnQuality*agility*Math.max(authority,.2)*(heavy?.45:1)*aeroDamage.emergencyControl;
 pitchRate=THREE.MathUtils.damp(pitchRate,pIn*pitchLimit*(pIn<0?.6:1),7,dt);
 rollRate=THREE.MathUtils.damp(rollRate,rIn*rollLimit+aeroDamage.rollBias,8,dt);
 yawRate=THREE.MathUtils.damp(yawRate,yIn*.22*agility*authority+aeroDamage.yawBias,5,dt);
@@ -1042,7 +1053,7 @@ if(grounded){
  attitude.setFromQuaternion(player.quaternion,'YXZ');
  const levelZone=mode==='Arcade Battles'?.6:mode==='Realistic Battles'?.15:0;
  if(!rIn&&up.y>0&&Math.abs(attitude.z)<levelZone&&Math.abs(attitude.x)<1.2)player.quaternion.multiply(turnQ.setFromAxisAngle(AZ,-attitude.z*1.4*dt));
- if(aeroDamage.spinRisk>0&&speed<stallSpeed*(1.08+aeroDamage.spinRisk*.22)&&Math.abs(roll)>.12){spinSeverity=THREE.MathUtils.damp(spinSeverity,Math.min(1,aeroDamage.spinRisk*(1-speed/Math.max(stallSpeed,1))),1.4,dt);if(spinSeverity>.28){airframeSpin=Math.min(1,airframeSpin+dt*(.12+spinSeverity*.35));player.quaternion.multiply(turnQ.setFromAxisAngle(AZ,(aeroDamage.spinDirection||1)*(1.1+spinSeverity*2.2)*airframeSpin*dt));dropNose((.18+spinSeverity*.4)*airframeSpin);if(matchTime%2<dt)notice('ASYMMETRIC STALL — SPIN DEVELOPING');}}else{airframeSpin=Math.max(0,airframeSpin-dt*.12);spinSeverity=Math.max(0,spinSeverity-dt*.2)}if(speed<stallSpeed){sink=Math.min(35,(stallSpeed-speed)*.8);dropNose(.9*(1-speed/stallSpeed));if(speed<stallSpeed*.82&&altitude>60)player.quaternion.multiply(turnQ.setFromAxisAngle(AZ,(right.y>=0?.35:-.35)*dt));if(matchTime%2<dt)notice('STALL WARNING — LOWER NOSE TO RECOVER')}
+ if(aeroDamage.spinRisk>0&&speed<stallSpeed*(1.08+aeroDamage.spinRisk*.22)&&Math.abs(roll)>.12){spinSeverity=THREE.MathUtils.damp(spinSeverity,Math.min(1,aeroDamage.spinRisk*(1-speed/Math.max(stallSpeed,1))),1.4,dt);if(spinSeverity>.28){airframeSpin=Math.min(1,airframeSpin+dt*(.12+spinSeverity*.35)*(1.25-aeroDamage.recoveryMargin*.55));player.quaternion.multiply(turnQ.setFromAxisAngle(AZ,(aeroDamage.spinDirection||1)*(1.1+spinSeverity*2.2)*airframeSpin*dt));dropNose((.18+spinSeverity*.4)*airframeSpin);if(matchTime%2<dt)notice(aeroDamage.profile==='heavy-bomber'?'HEAVY AIRFRAME LOSS — RECOVERY UNLIKELY':aeroDamage.profile==='f-15'?'ASYMMETRIC FLIGHT — EMERGENCY CONTROL AVAILABLE':'ASYMMETRIC STALL — SPIN DEVELOPING');}}else{airframeSpin=Math.max(0,airframeSpin-dt*.12);spinSeverity=Math.max(0,spinSeverity-dt*.2)}if(speed<stallSpeed){sink=Math.min(35,(stallSpeed-speed)*.8);dropNose(.9*(1-speed/stallSpeed));if(speed<stallSpeed*.82&&altitude>60)player.quaternion.multiply(turnQ.setFromAxisAngle(AZ,(right.y>=0?.35:-.35)*dt));if(matchTime%2<dt)notice('STALL WARNING — LOWER NOSE TO RECOVER')}
 }
 player.quaternion.normalize();
 let forward=new THREE.Vector3(0,0,-1).applyQuaternion(player.quaternion);
