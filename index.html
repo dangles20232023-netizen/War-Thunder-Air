@@ -342,7 +342,7 @@ function addHangarOrdnance(group,x,y,z,type,scale){
  body.position.set(x,y,z);fin.position.x=x;fin.position.y=y;group.add(body,fin);
 }
 function buildHangarEnvironment(radius,floorY){
- const env=new THREE.Group(),R=Math.max(120,radius),width=R*3.5,depth=R*3.5,height=R*2.5,cx=hangarPreviewTarget.x;
+ const env=new THREE.Group(),R=Math.max(120,radius),width=R*8.5,depth=R*8.5,height=R*2.5,cx=hangarPreviewTarget.x;
  const wallMat=new THREE.MeshStandardMaterial({color:0x343d44,metalness:.32,roughness:.76,side:THREE.DoubleSide});
  const panelMat=new THREE.MeshStandardMaterial({color:0x46515a,metalness:.28,roughness:.72});
  const floorMat=new THREE.MeshStandardMaterial({color:0xb9bdc0,metalness:.18,roughness:.82});
