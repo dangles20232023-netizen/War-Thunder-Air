@@ -465,15 +465,33 @@ function proceduralPBRMaps(kind){
 function makeWorld(){const terrainGeometry=new THREE.PlaneGeometry(46000,46000,256,256),terrainPositions=terrainGeometry.attributes.position;for(let i=0;i<terrainPositions.count;i++){const x=terrainPositions.getX(i),z=terrainPositions.getY(i),macro=Math.sin(x*.00042)*.4+Math.cos(z*.00051)*.45+Math.sin((x+z)*.00019)*.25,micro=Math.sin(x*.0017+Math.cos(z*.0011))*1.35+Math.cos(z*.0021-x*.0008)*.85;terrainPositions.setZ(i,macro+micro)}terrainGeometry.computeVertexNormals();const groundPBR=proceduralPBRMaps('ground'),groundMap=surfaceTexture('ground').clone(),groundBump=surfaceTexture('ground').clone();groundMap.repeat.set(135,135);groundBump.repeat.set(135,135);groundMap.anisotropy=16;groundBump.anisotropy=16;groundPBR.roughnessMap.repeat.set(135,135);groundPBR.normalMap.repeat.set(135,135);let ground=new THREE.Mesh(terrainGeometry,new THREE.MeshStandardMaterial({color:0x9caf83,map:groundMap,bumpMap:groundBump,bumpScale:1.5,roughness:.96,...groundPBR}));worldGround=ground;ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;scene.add(ground);let water=new THREE.Mesh(new THREE.PlaneGeometry(46000,46000),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('water'),roughness:.28,metalness:.22}));worldWater=water;water.rotation.x=-Math.PI/2;water.position.y=-4;scene.add(water);for(let i=0;i<260;i++){let x=(Math.random()-.5)*30000,z=(Math.random()-.5)*11000,h=80+Math.random()*500;let geo=new THREE.ConeGeometry(250+Math.random()*250,h,5);let m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.27+Math.random()*.08,.3,.19+Math.random()*.12),map:surfaceTexture('ground'),roughness:1}));m.position.set(x,h/2,z);m.rotation.y=Math.random()*6;scene.add(m);world.push(m)}for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(80+Math.random()*160,30+Math.random()*100,80+Math.random()*140),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('concrete'),bumpMap:surfaceTexture('concrete'),bumpScale:2.5,roughness:.92}));const bh=b.geometry.parameters.height;b.position.set((Math.random()-.5)*9000,bh/2,(Math.random()-.5)*3200);scene.add(b)}}
 
 
+function createOrganicShoreGeometry(width,depth,seed=0){
+ // A closed, gently irregular coastline made from smooth quadratic curves.
+ // The radial harmonics create broad coves and rounded headlands rather than jagged edges.
+ const points=[],count=20;
+ for(let i=0;i<count;i++){
+  const a=i/count*Math.PI*2;
+  const r=.82+.105*Math.sin(3*a+seed)+.055*Math.cos(5*a-seed*.7)+.025*Math.sin(7*a+seed*1.3);
+  points.push(new THREE.Vector2(Math.cos(a)*width*.5*r,Math.sin(a)*depth*.5*r));
+ }
+ const shape=new THREE.Shape(),first=points[0].clone().add(points[1]).multiplyScalar(.5);
+ shape.moveTo(first.x,first.y);
+ for(let i=0;i<count;i++){
+  const p=points[(i+1)%count],next=points[(i+2)%count],mid=p.clone().add(next).multiplyScalar(.5);
+  shape.quadraticCurveTo(p.x,p.y,mid.x,mid.y);
+ }
+ shape.closePath();
+ return new THREE.ShapeGeometry(shape,32);
+}
 function buildMapGeography(){
  const waterMat=new THREE.MeshStandardMaterial({color:0x4d7f91,map:surfaceTexture('water'),roughness:.3,metalness:.18});
  const landMat=new THREE.MeshStandardMaterial({color:0x71936f,map:surfaceTexture('ground'),bumpMap:surfaceTexture('ground'),bumpScale:4,roughness:1});
- const addWater=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),waterMat.clone());m.rotation.x=-Math.PI/2;m.position.set(x,.65,z);m.visible=false;scene.add(m);mapWaterPatches.push(m)};
- addWater(6000,12000,14500,6000); // coastal shelf
- addWater(10000,9000,5500,7500); // island sea
- addWater(4500,3000,-6000,9000); // alpine lake
+ const addWater=(w,d,x,z,seed=0)=>{const m=new THREE.Mesh(createOrganicShoreGeometry(w,d,seed),waterMat.clone());m.rotation.x=-Math.PI/2;m.position.set(x,.65,z);m.visible=false;scene.add(m);mapWaterPatches.push(m)};
+ addWater(6000,12000,14500,6000,.4); // coastal shelf with rounded coves
+ addWater(10000,9000,5500,7500,1.7); // island sea
+ addWater(4500,3000,-6000,9000,2.8); // alpine lake
  const islands=[[1200,4800,1500,1050],[4700,7600,1800,1250],[8500,4700,1450,1000],[6200,10800,1200,900]];
- for(const [x,z,rx,rz] of islands){const land=new THREE.Mesh(new THREE.CircleGeometry(1,48),landMat.clone());land.rotation.x=-Math.PI/2;land.scale.set(rx,1,rz);land.position.set(x,1.25,z);land.visible=false;scene.add(land);mapLandPatches.push(land)}
+ for(let i=0;i<islands.length;i++){const [x,z,rx,rz]=islands[i];const land=new THREE.Mesh(createOrganicShoreGeometry(rx*2,rz*2,i+1.2),landMat.clone());land.rotation.x=-Math.PI/2;land.position.set(x,1.25,z);land.visible=false;scene.add(land);mapLandPatches.push(land)}
 }
 function buildUrbanAreas(){
  const buildingMat=new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('concrete'),bumpMap:surfaceTexture('concrete'),bumpScale:1.2,roughness:.94});
