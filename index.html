@@ -419,7 +419,7 @@ function updateHangarAircraftPreview(){
  hangarDistance=radius*3.15;hangarPitch=.2;updateHangarPreviewCamera();installHangarDragControls();
 }
 function planeSVG(){return '<svg viewBox="0 0 800 440" aria-label="Detailed aircraft silhouette"><defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#c3cdd0"/><stop offset=".4" stop-color="#71838b"/><stop offset="1" stop-color="#263640"/></linearGradient><linearGradient id="canopy" x2="0" y2="1"><stop stop-color="#6f9eaf"/><stop offset="1" stop-color="#182d3b"/></linearGradient></defs><g fill="url(#metal)" stroke="#d4dfe2" stroke-width="2"><path d="M390 24 Q408 21 414 62 L425 188 690 274 704 300 424 274 430 350 495 392 495 410 405 384 310 410 312 391 374 350 378 274 96 300 110 274 375 188 382 62Z"/><path d="M380 168 L210 115 185 124 354 210Z"/><path d="M420 168 L590 115 615 124 446 210Z"/><path d="M394 35 L406 35 414 185 386 185Z"/><path d="M385 65 Q400 42 415 65 L411 147 389 147Z" fill="url(#canopy)"/><path d="M385 215 L415 215 420 270 380 270Z"/><path d="M365 285 L435 285 430 302 370 302Z" fill="#33454e"/></g><g class="panel-lines"><path d="M400 50 L400 350 M120 281 L380 226 M680 281 L420 226 M390 158 L250 130 M410 158 L550 130 M380 274 L96 300 M420 274 L704 300 M370 350 L310 410 M430 350 L495 410"/><path d="M390 178 L410 178 M380 193 L420 193 M385 306 L415 306"/></g><g class="marking"><circle cx="240" cy="253" r="15"/><circle cx="560" cy="253" r="15"/><path d="M390 30 L410 30 400 12Z"/></g></svg>'}
-function init(){renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('scene').appendChild(renderer.domElement);scene=new THREE.Scene();const skyCanvas=document.createElement('canvas');skyCanvas.width=512;skyCanvas.height=256;const skyCtx=skyCanvas.getContext('2d'),skyGradient=skyCtx.createLinearGradient(0,0,0,256);skyGradient.addColorStop(0,'#426b91');skyGradient.addColorStop(.24,'#82a9c2');skyGradient.addColorStop(.52,'#c2d5d9');skyGradient.addColorStop(.78,'#e0d9c6');skyGradient.addColorStop(1,'#71836f');skyCtx.fillStyle=skyGradient;skyCtx.fillRect(0,0,512,256);skyCtx.fillStyle='rgba(255,239,205,.9)';skyCtx.beginPath();skyCtx.arc(365,62,18,0,Math.PI*2);skyCtx.fill();const skyEnvironment=new THREE.CanvasTexture(skyCanvas);skyEnvironment.mapping=THREE.EquirectangularReflectionMapping;skyEnvironment.colorSpace=THREE.SRGBColorSpace;scene.environment=skyEnvironment;scene.environmentIntensity=.42;lightningLight=new THREE.PointLight(0xc7ddff,0,6200,2);scene.add(lightningLight);scene.background=new THREE.Color(0x8caec0);scene.fog=new THREE.FogExp2(0x9db8c2,.000105);camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,60000);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xddeeff,0x536348,2));let sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-400,900,300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-4300;sun.shadow.camera.right=4300;sun.shadow.camera.top=4300;sun.shadow.camera.bottom=-4300;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);makeWorld();buildMapGeography();buildUrbanAreas();buildAirfields();buildWorldMicroDetail();buildDetailedSettlements();buildCarrier();applyPerceivedWorldScale();buildCloudLayers();makePlane();window.addEventListener('resize',resize);window.addEventListener('mousedown',e=>{if(e.button===0&&active&&!paused&&!freeLookActive&&e.target.closest('#battle')&&!e.target.closest('button,input,select,#pause')){keys.MouseFire=true;shoot()}});window.addEventListener('mouseup',()=>{keys.MouseFire=false});window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.key==='Shift')keys.ThrottleUp=true;if(['Space','ArrowUp','ArrowDown','Shift'].includes(e.key))e.preventDefault();if(e.code==='Escape'&&active)togglePause();if(e.code==='KeyC'&&active&&!paused){freeLookActive=true;lastFreeLookX=null;lastFreeLookY=null;}if(e.code==='Space'&&active&&!paused)shoot();if(e.code==='KeyR'&&active&&!paused&&planes[selected].era!=='WWII')fireMissile();if(e.code==='KeyF'&&active&&!paused)toggleFlaps();if(e.code==='KeyG'&&active&&!paused)toggleGear();if(e.code==='KeyB'&&active&&!paused)useFlares();if(e.code==='KeyV'&&active&&!paused)cycleCamera();if(e.code==='KeyP'&&active&&!paused){autopilot=!autopilot;autopilotMode='hold';if(autopilot){holdHeading=heading;holdAltitude=altitude}notice('AUTOPILOT '+(autopilot?'HEADING HOLD':'DISENGAGED'))}if(e.code==='KeyK'&&active&&!paused){if(missionWaypoints.length>missionProgress){autopilot=true;autopilotMode='route';notice('AUTOPILOT ROUTE FOLLOW ENGAGED')}else notice('NO ACTIVE WAYPOINT ROUTE')}if(e.code==='KeyM'&&active&&!paused){const m=$('navmap');m.style.display=m.style.display==='none'?'block':'none';if(m.style.display==='block')drawNavigationMap()}if(e.code==='KeyN'&&active&&!paused){radarMode=radarMode==='search'?'track':radarMode==='track'?'standby':'search';notice('RADAR MODE: '+radarMode.toUpperCase())}if(e.code==='KeyK'&&active&&!paused){$('systemsPanel').style.display=$('systemsPanel').style.display==='block'?'none':'block';renderAircraftInspection()}if(e.code==='KeyJ'&&active&&!paused){$('radioPanel').style.display=$('radioPanel').style.display==='block'?'none':'block'}if(e.code==='KeyO'&&active&&!paused){oxygenEnabled=!oxygenEnabled;notice('OXYGEN SUPPLY '+(oxygenEnabled?'ON':'OFF'))}if(e.code==='KeyI'&&active&&!paused){if(engineRunning){engineRunning=false;notice('ENGINE SHUT DOWN — GLIDE MODE')}else if(engineCondition>10&&fuel>0&&aircraftSystems.electrical>10){engineRunning=true;notice('ENGINE STARTED')}else notice('ENGINE CANNOT START — CHECK FUEL, ELECTRICAL AND CONDITION')}if(e.code==='KeyT'&&active&&!paused){trimPitch=THREE.MathUtils.clamp(trimPitch+.05,-.3,.3);notice('PITCH TRIM '+trimPitch.toFixed(2))}if(e.code==='KeyX'&&active&&!paused){trimPitch=0;notice('TRIM RESET')}});window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.key==='Shift')keys.ThrottleUp=false;if(e.key==='Control')keys.ThrottleDown=false});window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;keys.ThrottleUp=false;keys.ThrottleDown=false});animate();renderHangar()}
+function init(){renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('scene').appendChild(renderer.domElement);scene=new THREE.Scene();const skyCanvas=document.createElement('canvas');skyCanvas.width=512;skyCanvas.height=256;const skyCtx=skyCanvas.getContext('2d'),skyGradient=skyCtx.createLinearGradient(0,0,0,256);skyGradient.addColorStop(0,'#426b91');skyGradient.addColorStop(.24,'#82a9c2');skyGradient.addColorStop(.52,'#c2d5d9');skyGradient.addColorStop(.78,'#e0d9c6');skyGradient.addColorStop(1,'#71836f');skyCtx.fillStyle=skyGradient;skyCtx.fillRect(0,0,512,256);skyCtx.fillStyle='rgba(255,239,205,.9)';skyCtx.beginPath();skyCtx.arc(365,62,18,0,Math.PI*2);skyCtx.fill();const skyEnvironment=new THREE.CanvasTexture(skyCanvas);skyEnvironment.mapping=THREE.EquirectangularReflectionMapping;skyEnvironment.colorSpace=THREE.SRGBColorSpace;scene.environment=skyEnvironment;scene.environmentIntensity=.42;lightningLight=new THREE.PointLight(0xc7ddff,0,6200,2);scene.add(lightningLight);scene.background=new THREE.Color(0x8caec0);scene.fog=new THREE.FogExp2(0x9db8c2,.000105);camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,60000);clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0xddeeff,0x536348,2));let sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-400,900,300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-4300;sun.shadow.camera.right=4300;sun.shadow.camera.top=4300;sun.shadow.camera.bottom=-4300;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);makeWorld();buildMapGeography();buildUrbanAreas();buildAirfields();buildWorldMicroDetail();buildDetailedSettlements();buildCarrier();applyPerceivedWorldScale();settleScenery();buildForests();buildCloudLayers();makePlane();window.addEventListener('resize',resize);window.addEventListener('mousedown',e=>{if(e.button===0&&active&&!paused&&!freeLookActive&&e.target.closest('#battle')&&!e.target.closest('button,input,select,#pause')){keys.MouseFire=true;shoot()}});window.addEventListener('mouseup',()=>{keys.MouseFire=false});window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.key==='Shift')keys.ThrottleUp=true;if(['Space','ArrowUp','ArrowDown','Shift'].includes(e.key))e.preventDefault();if(e.code==='Escape'&&active)togglePause();if(e.code==='KeyC'&&active&&!paused){freeLookActive=true;lastFreeLookX=null;lastFreeLookY=null;}if(e.code==='Space'&&active&&!paused)shoot();if(e.code==='KeyR'&&active&&!paused&&planes[selected].era!=='WWII')fireMissile();if(e.code==='KeyF'&&active&&!paused)toggleFlaps();if(e.code==='KeyG'&&active&&!paused)toggleGear();if(e.code==='KeyB'&&active&&!paused)useFlares();if(e.code==='KeyV'&&active&&!paused)cycleCamera();if(e.code==='KeyP'&&active&&!paused){autopilot=!autopilot;autopilotMode='hold';if(autopilot){holdHeading=heading;holdAltitude=altitude}notice('AUTOPILOT '+(autopilot?'HEADING HOLD':'DISENGAGED'))}if(e.code==='KeyK'&&active&&!paused){if(missionWaypoints.length>missionProgress){autopilot=true;autopilotMode='route';notice('AUTOPILOT ROUTE FOLLOW ENGAGED')}else notice('NO ACTIVE WAYPOINT ROUTE')}if(e.code==='KeyM'&&active&&!paused){const m=$('navmap');m.style.display=m.style.display==='none'?'block':'none';if(m.style.display==='block')drawNavigationMap()}if(e.code==='KeyN'&&active&&!paused){radarMode=radarMode==='search'?'track':radarMode==='track'?'standby':'search';notice('RADAR MODE: '+radarMode.toUpperCase())}if(e.code==='KeyK'&&active&&!paused){$('systemsPanel').style.display=$('systemsPanel').style.display==='block'?'none':'block';renderAircraftInspection()}if(e.code==='KeyJ'&&active&&!paused){$('radioPanel').style.display=$('radioPanel').style.display==='block'?'none':'block'}if(e.code==='KeyO'&&active&&!paused){oxygenEnabled=!oxygenEnabled;notice('OXYGEN SUPPLY '+(oxygenEnabled?'ON':'OFF'))}if(e.code==='KeyI'&&active&&!paused){if(engineRunning){engineRunning=false;notice('ENGINE SHUT DOWN — GLIDE MODE')}else if(engineCondition>10&&fuel>0&&aircraftSystems.electrical>10){engineRunning=true;notice('ENGINE STARTED')}else notice('ENGINE CANNOT START — CHECK FUEL, ELECTRICAL AND CONDITION')}if(e.code==='KeyT'&&active&&!paused){trimPitch=THREE.MathUtils.clamp(trimPitch+.05,-.3,.3);notice('PITCH TRIM '+trimPitch.toFixed(2))}if(e.code==='KeyX'&&active&&!paused){trimPitch=0;notice('TRIM RESET')}});window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.key==='Shift')keys.ThrottleUp=false;if(e.key==='Control')keys.ThrottleDown=false});window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;keys.ThrottleUp=false;keys.ThrottleDown=false});animate();renderHangar()}
 
 const surfaceTextureCache=new Map();
 function surfaceTexture(kind){
@@ -462,8 +462,59 @@ function proceduralPBRMaps(kind){
  const rt=new THREE.CanvasTexture(rough),nt=new THREE.CanvasTexture(normal);for(const t of [rt,nt]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,18);t.anisotropy=8}return proceduralPBRCache[kind]={roughnessMap:rt,normalMap:nt};
 }
 
-function makeWorld(){const terrainGeometry=new THREE.PlaneGeometry(46000,46000,256,256),terrainPositions=terrainGeometry.attributes.position;for(let i=0;i<terrainPositions.count;i++){const x=terrainPositions.getX(i),z=terrainPositions.getY(i),macro=Math.sin(x*.00042)*.4+Math.cos(z*.00051)*.45+Math.sin((x+z)*.00019)*.25,micro=Math.sin(x*.0017+Math.cos(z*.0011))*1.35+Math.cos(z*.0021-x*.0008)*.85;terrainPositions.setZ(i,macro+micro)}terrainGeometry.computeVertexNormals();const groundPBR=proceduralPBRMaps('ground'),groundMap=surfaceTexture('ground').clone(),groundBump=surfaceTexture('ground').clone();groundMap.repeat.set(135,135);groundBump.repeat.set(135,135);groundMap.anisotropy=16;groundBump.anisotropy=16;groundPBR.roughnessMap.repeat.set(135,135);groundPBR.normalMap.repeat.set(135,135);let ground=new THREE.Mesh(terrainGeometry,new THREE.MeshStandardMaterial({color:0x9caf83,map:groundMap,bumpMap:groundBump,bumpScale:1.5,roughness:.96,...groundPBR}));worldGround=ground;ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;scene.add(ground);let water=new THREE.Mesh(new THREE.PlaneGeometry(46000,46000),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('water'),roughness:.28,metalness:.22}));worldWater=water;water.rotation.x=-Math.PI/2;water.position.y=-4;scene.add(water);for(let i=0;i<260;i++){let x=(Math.random()-.5)*30000,z=(Math.random()-.5)*11000,h=80+Math.random()*500;let geo=new THREE.ConeGeometry(250+Math.random()*250,h,5);let m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.27+Math.random()*.08,.3,.19+Math.random()*.12),map:surfaceTexture('ground'),roughness:1}));m.position.set(x,h/2,z);m.rotation.y=Math.random()*6;scene.add(m);world.push(m)}for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(80+Math.random()*160,30+Math.random()*100,80+Math.random()*140),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('concrete'),bumpMap:surfaceTexture('concrete'),bumpScale:2.5,roughness:.92}));const bh=b.geometry.parameters.height;b.position.set((Math.random()-.5)*9000,bh/2,(Math.random()-.5)*3200);scene.add(b)}}
-
+// ---- Detailed terrain: rolling hills and mountain ranges, kept flat around airfields, towns and water ----
+function terrainNoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return (h(ix,iz)*(1-u)+h(ix+1,iz)*u)*(1-v)+(h(ix,iz+1)*(1-u)+h(ix+1,iz+1)*u)*v}
+function terrainHeight(x,z){
+ const ease=(a,b,d)=>THREE.MathUtils.smoothstep(d,a,b);
+ let open=1;for(const [ax,az] of airportCenters)open*=ease(2900,5200,Math.hypot(x-ax,z-az));
+ // flat shores around the lake and island seas
+ for(const [cx,cz,rx,rz] of [[14500,6000,2500,4800],[5500,7500,4000,3600],[-6000,9000,1900,1300]])open*=ease(1,1.5,Math.hypot((x-cx)/rx,(z-cz)/rz));
+ let ridge=0,amp=1,f=1/2600;for(let o=0;o<4;o++){const n=1-Math.abs(terrainNoise(x*f+o*17,z*f-o*31)*2-1);ridge+=n*n*amp;amp*=.48;f*=2.1}
+ const range=THREE.MathUtils.smoothstep(terrainNoise(x/6500+5,z/6500+9),.28,.72);
+ let h=open*(Math.pow(ridge/1.75,2.2)*(170+range*460)+terrainNoise(x/700,z/700)*45);
+ // open sea around the carrier
+ let sea=1;for(const [cx,cz] of carrierCenters)sea*=ease(1700,3100,Math.hypot(x-cx,z-cz)+(terrainNoise(x/650,z/650)-.5)*1300+(terrainNoise(x/210,z/210)-.5)*350);
+ return Math.min(440,h)*sea-14*(1-sea);
+}
+function paintTerrain(map){
+ if(!worldGround)return;const pos=worldGround.geometry.attributes.position,nor=worldGround.geometry.attributes.normal,col=worldGround.geometry.attributes.color,c=new THREE.Color(),mix=new THREE.Color(),desert=map==='Desert Fortress',alpine=map==='Alpine Valley';
+ const fields=desert?[0xc2a774,0xb3945f,0xcdb585,0x9f8a5c,0xbfa06c]:[0x6f8f47,0x87a152,0xb5a662,0x5d7c3d,0x8c7a4e];
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=-pos.getY(i),h=pos.getZ(i),steep=1-nor.getZ(i);
+  // patchwork of fields with slightly crooked borders
+  const wx=x+terrainNoise(x/500,z/500)*260,wz=z+terrainNoise(z/500,x/500)*260,id=Math.abs(Math.sin(Math.floor(wx/520)*12.9898+Math.floor(wz/430)*78.233)*43758.5453)%1;
+  c.setHex(fields[Math.floor(id*fields.length)]);
+  c.lerp(mix.setHex(desert?0xa8875a:0x3f5f36),THREE.MathUtils.smoothstep(h,25,130));
+  c.lerp(mix.setHex(desert?0x8d6a4c:0x77736a),Math.max(THREE.MathUtils.smoothstep(steep,.1,.32),THREE.MathUtils.smoothstep(h,220,340)));
+  if(alpine)c.lerp(mix.setHex(0xeef2f4),THREE.MathUtils.smoothstep(h+terrainNoise(x/220,z/220)*120,300,380));
+  if(h<2&&h>-6&&carrierCenters.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<3300))c.setHex(0xc6b58a);
+  // baked hill shading so ridges and valleys stand out from the air
+  const lit=nor.getX(i)*-.39+nor.getY(i)*-.29+nor.getZ(i)*.87;c.multiplyScalar((.9+terrainNoise(x/190,z/190)*.2)*THREE.MathUtils.clamp(1+(lit-.87)*1.9,.5,1.28));col.setXYZ(i,c.r,c.g,c.b);
+ }
+ col.needsUpdate=true;
+}
+function terrainDetailTexture(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#e4e4e4';x.fillRect(0,0,256,256);for(let i=0;i<2600;i++){const v=150+Math.floor(Math.random()*106);x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*4,1+Math.random()*4)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(190,190);t.anisotropy=16;return t}
+// Lift scenery onto the hills, then cover the slopes in forest.
+function onRunway(x,z){return airportCenters.some(([ax,az])=>Math.abs(x-ax)<120&&Math.abs(z-az)<1340)}
+function settleScenery(){
+ const m=new THREE.Matrix4(),zero=new THREE.Matrix4().makeScale(0,0,0);
+ for(const o of scene.children){
+  if(o===worldGround||o===worldWater||mapWaterPatches.includes(o)||mapLandPatches.includes(o)||!(o.isMesh||o.isGroup))continue;
+  if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const h=terrainHeight(m.elements[12],m.elements[14]);if(h<-3||onRunway(m.elements[12],m.elements[14]))o.setMatrixAt(i,zero);else{m.elements[13]+=Math.max(0,h);o.setMatrixAt(i,m)}}o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere()}
+  else if(!carrierCenters.some(([x,z])=>Math.hypot(o.position.x-x,o.position.z-z)<10)){const h=terrainHeight(o.position.x,o.position.z);const p=o.geometry?.parameters;if(h<-3||(h>6&&p&&p.width>500)||(!o.isGroup&&onRunway(o.position.x,o.position.z)))o.visible=false;else o.position.y+=Math.max(0,h)}
+ }
+}
+function buildForests(){
+ const count=16000,dummy=new THREE.Object3D(),tint=new THREE.Color();
+ const trees=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,5),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),count);
+ let n=0;for(let tries=0;tries<120000&&n<count;tries++){
+  const x=(Math.random()-.5)*30000,z=(Math.random()-.5)*30000,h=terrainHeight(x,z);
+  if(h<6||h>280||terrainNoise(x/900+40,z/900)<.48)continue;
+  const size=30+Math.random()*30;dummy.position.set(x,h+size*.4,z);dummy.scale.set(size*.36,size,size*.36);dummy.rotation.y=Math.random()*6;dummy.updateMatrix();trees.setMatrixAt(n,dummy.matrix);trees.setColorAt(n,tint.setHSL(.29+Math.random()*.06,.42,.07+Math.random()*.07));n++;
+ }
+ trees.count=n;trees.receiveShadow=true;trees.computeBoundingSphere();scene.add(trees);
+}
+function makeWorld(){const terrainGeometry=new THREE.PlaneGeometry(46000,46000,400,400),terrainPositions=terrainGeometry.attributes.position;for(let i=0;i<terrainPositions.count;i++)terrainPositions.setZ(i,terrainHeight(terrainPositions.getX(i),-terrainPositions.getY(i)));terrainGeometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(terrainPositions.count*3),3));terrainGeometry.computeVertexNormals();const groundPBR=proceduralPBRMaps('ground'),groundMap=surfaceTexture('ground').clone(),groundBump=surfaceTexture('ground').clone();groundMap.repeat.set(135,135);groundBump.repeat.set(135,135);groundMap.anisotropy=16;groundBump.anisotropy=16;groundPBR.roughnessMap.repeat.set(135,135);groundPBR.normalMap.repeat.set(135,135);let ground=new THREE.Mesh(terrainGeometry,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,map:terrainDetailTexture(),bumpMap:groundBump,bumpScale:1.5,roughness:.96,...groundPBR}));worldGround=ground;ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=true;scene.add(ground);let water=new THREE.Mesh(new THREE.PlaneGeometry(46000,46000),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('water'),roughness:.28,metalness:.22}));worldWater=water;water.rotation.x=-Math.PI/2;water.position.y=-4;scene.add(water);paintTerrain();for(let i=0;i<70;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(80+Math.random()*160,30+Math.random()*100,80+Math.random()*140),new THREE.MeshStandardMaterial({color:0xffffff,map:surfaceTexture('concrete'),bumpMap:surfaceTexture('concrete'),bumpScale:2.5,roughness:.92}));const bh=b.geometry.parameters.height;b.position.set((Math.random()-.5)*9000,bh/2,(Math.random()-.5)*3200);scene.add(b)}}
 
 function createOrganicShoreGeometry(width,depth,seed=0){
  // A closed, gently irregular coastline made from smooth quadratic curves.
@@ -525,12 +576,12 @@ function buildAirfields(){
  for(const [cx,cz] of airportCenters){
   const group=new THREE.Group();group.position.set(cx,0,cz);scene.add(group);
   const apron=new THREE.Mesh(new THREE.PlaneGeometry(900,720),concrete);apron.rotation.x=-Math.PI/2;apron.position.y=1;group.add(apron);
-  const runway=new THREE.Mesh(new THREE.PlaneGeometry(170,1450),asphalt);runway.rotation.x=-Math.PI/2;runway.position.y=2;group.add(runway);
+  const runway=new THREE.Mesh(new THREE.PlaneGeometry(170,3400),asphalt);runway.rotation.x=-Math.PI/2;runway.position.y=2;group.add(runway);
   for(const side of [-1,1]){
-   const edge=new THREE.Mesh(new THREE.PlaneGeometry(4,1400),marking);edge.rotation.x=-Math.PI/2;edge.position.set(side*76,3,0);group.add(edge);
-   for(let z=-650;z<=650;z+=130){const lamp=new THREE.Mesh(new THREE.BoxGeometry(8,5,8),lampMat);lamp.position.set(side*92,6,z);group.add(lamp)}
+   const edge=new THREE.Mesh(new THREE.PlaneGeometry(4,3350),marking);edge.rotation.x=-Math.PI/2;edge.position.set(side*76,3,0);group.add(edge);
+   for(let z=-1300;z<=1300;z+=100){const lamp=new THREE.Mesh(new THREE.BoxGeometry(8,5,8),lampMat);lamp.position.set(side*92,6,z);group.add(lamp)}
   }
-  for(let z=-600;z<=600;z+=90){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(5,42),marking);stripe.rotation.x=-Math.PI/2;stripe.position.set(0,3,z);group.add(stripe)}
+  for(let z=-1260;z<=1260;z+=90){const stripe=new THREE.Mesh(new THREE.PlaneGeometry(5,42),marking);stripe.rotation.x=-Math.PI/2;stripe.position.set(0,3,z);group.add(stripe)}
   const taxi=new THREE.Mesh(new THREE.PlaneGeometry(620,58),concrete);taxi.rotation.x=-Math.PI/2;taxi.position.set(0,2,430);group.add(taxi);
   for(const side of [-1,1]){
    // Open-front maintenance hangar with visible structure and equipment instead of a solid box.
@@ -760,17 +811,21 @@ function buildAircraft(color=0x87969a,aircraft=planes[selected]){
  const schemes={'Faded service paint':[0x92958a,0x7d8278],'Winter scheme':[0xd8dedc,0x9dadb5],'Desert scheme':[0xb4a078,0x83765c],'Coastal scheme':[0x526e7a,0x3d5362],'High-visibility training':[0xd8a92c,0xd8a92c]};
  const natural=p.era==='WWII'?({USA:[0x6a7150,0x545c40],Germany:[0x767d78,0x555d58],USSR:[0x5f7350,0x404f38],Japan:[0x667a55,0x4b5c40]}[p.nation]||[0x67704c,0x6e543a]):p.era==='Early jet'?[0xaeb4b8,0x9aa1a7]:({USSR:[0x8ea3b4,0x627a90],China:[0x8d98a0,0x7a858d]}[p.nation]||[0x838d95,0x6b757e]);
  const pal=schemes[skinName]||natural,topA=new THREE.Color(pal[0]),topB=new THREE.Color(pal[1]),belly=new THREE.Color(p.era==='WWII'?0xaab4b6:0xb6bec3);
- const paint=new THREE.MeshStandardMaterial({vertexColors:true,map:aircraftPanelTexture(),metalness:.28,roughness:.55,side:THREE.DoubleSide});
+ const silver=skinName==='Service standard'&&/P-51(?![A-C])|P-47[DMN]?( |-|$)|F-86|P-80|F-84/.test(name);
+ if(silver){topA.set(0xe4e8ea);topB.set(0xd8dde0);belly.set(0xd4d9dc)}
+ const paint=new THREE.MeshStandardMaterial({vertexColors:true,map:aircraftPanelTexture(),metalness:silver?.32:.28,roughness:silver?.36:.55,side:THREE.DoubleSide});
+ const oliveDrab=new THREE.Color(0x4a4f36);
  const std=(c,m=.3,r=.6,extra={})=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,...extra});
  const dark=std(0x1b2024,.5,.55),metal=std(0x6d747a,.85,.35),rubber=std(0x111214,0,.9),teamMat=team!==null?std(team,.2,.6):std(p.era==='WWII'?0xd9b13b:0x59626a,.2,.6);
  const glass=new THREE.MeshPhysicalMaterial({color:0x6f9bb4,metalness:.1,roughness:.05,transparent:true,opacity:.48,clearcoat:1});
  const g=new THREE.Group(),controlSurfaces={gauges:[],propellerBlades:[]};
  const put=(geo,m,x=0,y=0,z=0,parent=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o};
- const colourise=geo=>{const a=geo.attributes.position,n=geo.attributes.normal,col=new Float32Array(a.count*3),c=new THREE.Color();for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);const camo=Math.sin(x*.061+z*.043)+Math.sin(z*.071-y*.09+1.7)+Math.sin((x-z)*.033+4);c.copy(camo>.45?topB:topA);if(n.getY(i)<-.35)c.copy(belly);col.set([c.r,c.g,c.b],i*3)}geo.setAttribute('color',new THREE.BufferAttribute(col,3));return geo};
+ const colourise=geo=>{const a=geo.attributes.position,n=geo.attributes.normal,col=new Float32Array(a.count*3),c=new THREE.Color();for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);const camo=Math.sin(x*.061+z*.043)+Math.sin(z*.071-y*.09+1.7)+Math.sin((x-z)*.033+4);c.copy(camo>.45?topB:topA);if(n.getY(i)<-.35)c.copy(belly);if(silver&&!jet&&n.getY(i)>.6&&Math.abs(x)<q.body*.8&&a.getZ(i)<-q.body*1.2&&a.getZ(i)>-q.bodyLen*.7&&a.getY(i)>q.body*.3)c.copy(oliveDrab);col.set([c.r,c.g,c.b],i*3)}geo.setAttribute('color',new THREE.BufferAttribute(col,3));return geo};
  // Skin a list of equally sized cross-section rings into one surface.
  const loft=(rings,flip=false)=>{const pos=[],uv=[],idx=[],m=rings[0].length;rings.forEach((ring,i)=>ring.forEach((v,j)=>{pos.push(v.x,v.y,v.z);uv.push(v.x/70+j/m*.01,v.z/70)}));for(let i=0;i<rings.length-1;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m,c=a+m,d=b+m;if(flip)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c)}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return geo};
  // Body of revolution: stations are [z, halfWidth, halfHeight, yCentre].
- const body=(stations,x=0,mat=paint,seg=28,parent=g)=>{const rings=stations.map(([z,w,h,y=0])=>Array.from({length:seg},(_,j)=>{const a=j/seg*Math.PI*2;return V3(x+Math.cos(a)*w,y+Math.sin(a)*h,z)}));const geo=loft(rings);if(mat===paint)colourise(geo);const mesh=put(geo,mat,0,0,0,parent);(controlSurfaces.bodyMeshes||(controlSurfaces.bodyMeshes=[])).push(mesh);return mesh};
+ const smoothStations=(st,k=4)=>{const out=[],get=(i,j)=>(st[clamp(i,0,st.length-1)][j]||0);for(let i=0;i<st.length-1;i++)for(let n=0;n<k;n++){const t=n/k;out.push([0,1,2,3].map(j=>{const a=get(i-1,j),b=get(i,j),c=get(i+1,j),d=get(i+2,j),v=.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);return j===1||j===2?clamp(v,Math.min(b,c),Math.max(b,c)):j===0?lerp(b,c,t):v}))}out.push(st[st.length-1]);return out};
+ const body=(stations,x=0,mat=paint,seg=40,parent=g,smooth=true)=>{const rings=(smooth?smoothStations(stations):stations).map(([z,w,h,y=0])=>Array.from({length:seg},(_,j)=>{const a=j/seg*Math.PI*2;return V3(x+Math.cos(a)*w,y+Math.sin(a)*h,z)}));const geo=loft(rings);if(mat===paint)colourise(geo);const mesh=put(geo,mat,0,0,0,parent);(controlSurfaces.bodyMeshes||(controlSurfaces.bodyMeshes=[])).push(mesh);return mesh};
  // Airfoil slab between spanwise stations {x,y,le,chord,t}, covering chord fractions c0..c1.
  const slab=(st,c0,c1,zOrigin=0,yOrigin=0,xOrigin=0)=>{const N=9,profile=u=>2.6*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1015*u**4)+.015*u;const rings=st.map(s=>{const ring=[];for(let i=0;i<=N;i++){const u=lerp(c1,c0,i/N);ring.push(V3(s.x-xOrigin,s.y+profile(u)*s.t-yOrigin,s.le+u*s.chord-zOrigin))}for(let i=1;i<N;i++){const u=lerp(c0,c1,i/N);ring.push(V3(s.x-xOrigin,s.y-profile(u)*s.t*.55-yOrigin,s.le+u*s.chord-zOrigin))}return ring});const geo=loft(rings,st[st.length-1].x>st[0].x);return geo};
  const L=q.bodyLen,R=q.body*(jet?1.4:1),noseZ=-L*.78,tailZ=L*.72,bomber=/bomber/i.test(p.role)||q.span>135&&!/A-10/.test(name);
@@ -779,7 +834,7 @@ function buildAircraft(color=0x87969a,aircraft=planes[selected]){
  // Fuselage
  const front=noseIntake?[[noseZ,R*.62,R*.62],[noseZ+L*.1,R*.82,R*.85]]:radialEngine&&q.engines===1?[[noseZ+L*.04,R*.98,R*.98],[noseZ+L*.1,R*1.16,R*1.16],[noseZ+L*.28,R*1.08,R*1.14]]:jet?[[noseZ,.4,.4],[noseZ+L*.09,R*.34,R*.34],[noseZ+L*.25,R*.68,R*.74]]:q.engines===1?[[noseZ+L*.05,R*.5,R*.5],[noseZ+L*.14,R*.76,R*.86],[noseZ+L*.32,R*.9,R*1.06]]:[[noseZ,R*.15,R*.15],[noseZ+L*.06,R*.65,R*.7],[noseZ+L*.2,R*.95,R*1.05]];
  const fatRear=jet&&q.engines===2&&!bomber&&!/A-10/.test(name),twinW=fatRear?1.55:1;
- const fuselageStations=[...front,[-L*.25,R*(fatRear?1.15:1),R*1.12],[0,R*twinW,R*1.08],[L*.25,R*.88*twinW,R*.95],[L*.52,R*(jet?.8*twinW:.48),R*(jet?.82:.62),R*.12],[tailZ,jet?R*.6*twinW:R*.07,jet?R*.62:R*.2,R*(jet?.05:.25)]];const noseGroup=new THREE.Group(),centerGroup=new THREE.Group(),rearGroup=new THREE.Group();g.add(noseGroup,centerGroup,rearGroup);controlSurfaces.fuselageNose=noseGroup;controlSurfaces.fuselageCenter=centerGroup;controlSurfaces.fuselageRear=rearGroup;const fi=front.length;noseGroup.position.set(0,0,0);body(fuselageStations.slice(0,fi+2),0,paint,28,noseGroup);body(fuselageStations.slice(Math.max(0,fi),fi+4),0,paint,28,centerGroup);body(fuselageStations.slice(fi+2),0,paint,28,rearGroup);
+ const fuselageStations=[...front,[-L*.25,R*(fatRear?1.15:1),R*1.12],[0,R*twinW,R*1.08],[L*.25,R*.88*twinW,R*.95],[L*.52,R*(jet?.8*twinW:.48),R*(jet?.82:.62),R*.12],[tailZ,jet?R*.6*twinW:R*.07,jet?R*.62:R*.2,R*(jet?.05:.25)]];const noseGroup=new THREE.Group(),centerGroup=new THREE.Group(),rearGroup=new THREE.Group();g.add(noseGroup,centerGroup,rearGroup);controlSurfaces.fuselageNose=noseGroup;controlSurfaces.fuselageCenter=centerGroup;controlSurfaces.fuselageRear=rearGroup;const fi=front.length;const deep=!jet&&q.engines===1&&!bomber?1.3:1;const hull=smoothStations(fuselageStations).map(([z,w,h,y])=>[z,w*(deep>1?1.08:1),h*deep,y]);noseGroup.position.set(0,0,0);body(hull.slice(0,(fi+1)*4+1),0,paint,40,noseGroup,false);body(hull.slice(fi*4,(fi+3)*4+1),0,paint,40,centerGroup,false);body(hull.slice((fi+2)*4),0,paint,40,rearGroup,false);
  // Wings
  const delta=/MiG-21|Mirage|Rafale|Typhoon|J-10|J-20|Gripen|Viggen|Draken/.test(name);
  const rootChord=q.chord*(delta?1.9:jet?1.35:1),tipRatio=delta?.1:jet?Math.min(q.tip,.3):q.tip,half=q.span,sweep=q.variableSweep?0:Math.tan(THREE.MathUtils.degToRad(Math.min(q.sweep,55)))*half;
@@ -818,7 +873,7 @@ function buildAircraft(color=0x87969a,aircraft=planes[selected]){
  // Canards
  if(q.canards)for(const side of [1,-1]){const key=side>0?'R':'L',cz=-L*.34,piv=new THREE.Group();piv.position.set(side*R,R*.3,cz);g.add(piv);const st=[0,1].map(s=>({x:side*(R*.8+s*R*3),y:R*.3,le:cz-R+s*R*2.4,chord:lerp(R*2.6,R*.7,s),t:1.3-s*.6}));put(colourise(slab(st,0,1,cz,R*.3,side*R)),paint,0,0,0,piv);controlSurfaces['canard'+key]=piv}
  // Cockpit, canopy and pilot
- const cz=q.booms?-L*.2:jet?-L*.34:-L*.08,ch=q.canopy*.78,cl=q.canopy*q.canopyLen*1.15,cy=R*(jet?.72:.9);
+ const cz=q.booms?-L*.2:jet?-L*.34:-L*.08,ch=q.canopy*.78,cl=q.canopy*q.canopyLen*1.15,cy=R*(jet?.72:.9*(q.engines===1&&!bomber?1.28:1));
  const canopyGeo=new THREE.SphereGeometry(1,24,14,0,Math.PI*2,0,Math.PI/2);const canopy=put(canopyGeo,glass,0,cy,cz);canopy.scale.set(ch*.72,ch,cl);canopy.castShadow=false;
  for(const dz of [-.45,.25]){const k=Math.sqrt(1-dz*dz);const bow=put(new THREE.TorusGeometry(1,.035,5,20,Math.PI),dark,0,cy,cz+dz*cl);bow.scale.set(ch*.72*k,ch*k,ch*.72*k)}
  g.userData.pilot=[put(new THREE.SphereGeometry(ch*.27,12,10),std(0x3b3327,0,.9),0,cy+ch*.42,cz+cl*.12),put(new THREE.BoxGeometry(ch*.6,ch*.4,ch*.3),std(0x4a4a32,0,1),0,cy+ch*.15,cz+cl*.14)];
@@ -855,6 +910,49 @@ function buildAircraft(color=0x87969a,aircraft=planes[selected]){
  controlSurfaces.tailBeacon=put(new THREE.SphereGeometry(1.4,8,6),std(0xff4c42,0,.4,{emissive:0x8c1712,emissiveIntensity:1.5}),fins[0][0],tailY+finH+1,tz-finChord*.15+finH*(jet?.85:.5)+finChord*.2);
  controlSurfaces.landingLight=new THREE.PointLight(0xffe4a8,0,520,2);controlSurfaces.landingLight.position.set(0,-R*.7,-L*.58);g.add(controlSurfaces.landingLight);
  controlSurfaces.beaconLight=new THREE.PointLight(0xff3028,.25,180,2);controlSurfaces.beaconLight.position.set(0,finH+2,tz);g.add(controlSurfaces.beaconLight);
+  // ---- Real-world details ----
+ const ellipsoid=(m,x,y,z,sx,sy,sz,parent=g)=>{const o=put(new THREE.SphereGeometry(1,18,12),m,x,y,z,parent);o.scale.set(sx,sy,sz);return o};
+ const skinMat=std(silver?0xd8dde0:pal[0],silver?.32:.25,silver?.36:.55);
+ const rod=(m,x,y,z,r,len,parent=g)=>{const o=put(new THREE.CylinderGeometry(r,r,len,8),m,x,y,z,parent);o.rotation.x=Math.PI/2;return o};
+ // Wing-root fairings blend the wing into the fuselage.
+ if(!bomber&&!delta)for(const s of [-1,1])ellipsoid(skinMat,s*R*.72,wingY+R*.08,wingLE+rootChord*.46,R*.55,R*.3,rootChord*.5);
+ // Radio mast, aerial wire and pitot tube.
+ if(!bomber){const mz=cz+cl*1.25,my=R*(jet?.8:1.18);put(new THREE.BoxGeometry(.5,R*.9,1.6),dark,0,my+R*.4,mz);
+  if(!jet){const a=V3(0,my+R*.85,mz),b=V3(0,tailY+finH*.96,tz+finH*.4),d=b.clone().sub(a),wire=put(new THREE.CylinderGeometry(.16,.16,d.length(),4),dark);wire.position.copy(a).addScaledVector(d,.5);wire.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize())}}
+ {const st=station(.8,-1),o=controlSurfaces.wingL.position;rod(metal,st.x-o.x,st.y,st.le-6-o.z,.45,13,controlSurfaces.wingL)}
+ if(!jet&&q.engines===1){
+  if(!radialEngine){const soot=std(0x2a211c,.7,.6);
+   // Six exhaust stacks along each side of an inline engine.
+   for(const s of [-1,1])for(let n=0;n<6;n++){const t=n/5,z=noseZ+L*(.13+t*.17),w=R*lerp(.75,.9,t);const e=rod(soot,s*(w*1.08+.5),R*.28,z,R*.085,R*.55);e.rotation.z=s*.35;e.rotation.y=s*.28}
+  }
+  const scoop=(y,z,w,h,len,x=0,parent=g)=>{body([[z,w*.85,h*.8,y],[z+len*.25,w,h,y],[z+len*.65,w*.85,h*.75,y+h*.15],[z+len,w*.2,h*.15,y+h*.6]],x,paint,20,parent);mouth(x,y,z-.4,w*.72,h*.62)};
+  if(/P-51|A-36/.test(name))scoop(-R*1.45,L*.06,R*.55,R*.52,L*.28);
+  else if(/P-40|Typhoon|Tempest I\b/.test(name))scoop(-R*1.25,noseZ+L*.09,R*.62,R*.5,L*.24);
+  else if(/Spitfire|Bf 109/.test(name))for(const s of [-1,1]){const st=station(.24,s),key=s>0?'R':'L';scoop(st.y-R*.42,st.le+st.chord*.45,R*.48,R*.22,st.chord*.5,st.x,controlSurfaces['wing'+key])}
+ }
+ // ---- Gun layout: visible barrels, each one a firing point ----
+ const muzzles=[],gunText=String(p.guns||''),gunCount=Number((gunText.match(/(\d+)\s*[×x]/)||[])[1])||0;
+ const flashMat=new THREE.MeshBasicMaterial({color:0xffc766,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
+ const muzzle=(x,y,z,wing=null,len=7)=>{const parent=wing?controlSurfaces['wing'+wing]:g,o=parent.position;rod(dark,x-o.x,y,z+len*.2-o.z,.75,len,parent);const flash=put(new THREE.ConeGeometry(1.9,11,8),flashMat,x-o.x,y,z-len*.3-6-o.z,parent);flash.rotation.x=-Math.PI/2;flash.visible=false;muzzles.push({x,y,z:z-len*.3,wing,flash})};
+ const wingGuns=(perSide,from=.34,to=.48)=>{for(const s of [1,-1])for(let n=0;n<perSide;n++){const st=station(perSide>1?lerp(from,to,n/(perSide-1)):from,s);muzzle(st.x,st.y,st.le,s>0?'R':'L')}};
+ const cowlGuns=()=>{for(const s of [-1,1])muzzle(s*R*.32,R*(radialEngine?1.3:1.12),noseZ+L*.15)};
+ if(!jet){
+  if(bomber){for(const s of [-1,1])muzzle(s*R*.35,-R*.15,noseZ)}
+  else if(/P-38/.test(name)){[[-2.6,1],[2.6,1],[-3,-2],[3,-2],[0,-.5]].forEach(([x,y])=>muzzle(x,y,noseZ-3))}
+  else if(q.engines>1){for(const x of [-.45,-.15,.15,.45])muzzle(x*R,-R*.2,noseZ)}
+  else if(/Bf 109|Yak|LaGG|La-|MiG-3|D\.520|Ki-61/.test(name)){cowlGuns();muzzle(0,0,noseZ-R*1.1,null,4)}
+  else if(/Fw 190/.test(name)){cowlGuns();wingGuns(2,.34,.46)}
+  else if(/A6M|Zero|Ki-/.test(name)){cowlGuns();wingGuns(1,.4)}
+  else wingGuns(clamp(Math.round((gunCount||6)/2),1,4))
+ }else{
+  const nose=(n,z,r,y)=>{for(let k=0;k<n;k++){const s=k%2?1:-1,row=Math.floor(k/2);muzzle(s*R*r,y+row*R*.18,z)}};
+  if(/F-86|F-84|Me 262|Meteor|Vampire|P-80|F-80/.test(name))nose(/F-86|F-84/.test(name)?6:4,noseZ+L*.16,.55,-R*.05);
+  else if(/MiG-(9|15|17)\b/.test(name))nose(3,noseZ+L*.14,.7,-R*.55);
+  else if(/A-10/.test(name))muzzle(0,-R*.35,noseZ+L*.04,null,11);
+  else if(gunCount===2)nose(2,-L*.4,.86,0);
+  else muzzle((/F-15|F-22|F\/A-18|Su-/.test(name)?1:-1)*R*.84,R*.3,-L*.38)
+ }
+ g.userData.muzzles=muzzles;
  controlSurfaces.variableSweep=q.variableSweep;g.userData.wingHalfSpan=half;g.userData.controlSurfaces=controlSurfaces;g.scale.setScalar(scale);return g
 }
 const aircraftArtCache=new Map();
@@ -1214,7 +1312,7 @@ function flyAI(e,desired,all,dt){
  // Steer clear of the player, looking a second ahead.
  const away=pos.clone().addScaledVector(e.dir,e.pace*.8).sub(player.position),gap=Math.min(away.length(),pos.distanceTo(player.position));
  let urgent=0;if(gap<750){urgent=(750-gap)/750;const side=pos.clone().sub(player.position).normalize().add(new THREE.Vector3(0,e.slot%2?.5:-.5,0));desired.addScaledVector(side.normalize(),urgent*5)}
- if(pos.y<350)desired.y+=(350-pos.y)/120;
+ const clearance=pos.y-Math.max(0,terrainHeight(pos.x+e.dir.x*600,pos.z+e.dir.z*600));if(clearance<350)desired.y+=(350-clearance)/120;
  desired.y=THREE.MathUtils.clamp(desired.y,-.8,.8);desired.normalize();
  const before=e.dir.clone(),angle=e.dir.angleTo(desired),turnRate=.19+e.skill*.075+urgent*.2;
  const wantedSpin=new THREE.Vector3().crossVectors(e.dir,desired);if(wantedSpin.lengthSq()<1e-6)wantedSpin.set(0,angle>1?1:0,0);
@@ -1231,7 +1329,7 @@ function flyAI(e,desired,all,dt){
  e.bank+=THREE.MathUtils.clamp(THREE.MathUtils.clamp(turned*2,-1.2,1.2)-e.bank,-.62*dt,.62*dt);
  e.energy=THREE.MathUtils.clamp((e.energy??.9)+dt*(.025-Math.min(1,angle)*.06),.15,1);
  e.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(),e.dir,worldUp)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),e.bank));
- e.velocity=e.dir.clone().multiplyScalar(e.pace);pos.addScaledVector(e.velocity,dt);pos.y=Math.max(180,pos.y);
+ e.velocity=e.dir.clone().multiplyScalar(e.pace);pos.addScaledVector(e.velocity,dt);pos.y=Math.max(180,terrainHeight(pos.x,pos.z)+140,pos.y);
  const cs=e.mesh.userData.controlSurfaces;for(const prop of cs?.propellerBlades||[])prop.rotation.z+=dt*30;
 }
 function nearestEnemyFrom(pos){let best=null,d=2600;for(let e of enemies){if(e.health<=0)continue;let x=e.mesh.position.distanceTo(pos);if(x<d){d=x;best=e}}return best}
@@ -1531,7 +1629,7 @@ function applyMapEnvironment(){
   'Island Chain':{ground:0xa8c987,water:0x3d788e,sky:0x8db7c8,mountain:0x66866c,fog:8800}
  };
  const t=themes[activeMap]||themes['Alpine Valley'];
- if(worldGround)worldGround.material.color.setHex(t.ground);
+ paintTerrain(activeMap);
  if(worldWater)worldWater.material.color.setHex(t.water);mapWaterPatches.forEach(m=>{m.visible=false;m.material.color.setHex(t.water)});mapLandPatches.forEach(m=>{m.visible=false;m.material.color.setHex(t.ground)});if(activeMap==='Coastal Front')mapWaterPatches[0].visible=true;if(activeMap==='Island Chain'){mapWaterPatches[1].visible=true;mapLandPatches.forEach(m=>m.visible=true)}if(activeMap==='Alpine Valley')mapWaterPatches[2].visible=true;
  world.forEach(o=>{if(o.material?.color)o.material.color.setHex(t.mountain)});worldBuildings.forEach(o=>{if(o.material?.color&&o.type==='Mesh')o.material.color.setHex(activeMap==='Desert Fortress'?0xb49c78:activeMap==='Coastal Front'?0x8a9694:activeMap==='Island Chain'?0x788b79:0x858987)});
  const far=weatherMode==='Fog'?2600:weatherMode==='Rain'?4300:weatherMode==='Snow'?5000:t.fog;
